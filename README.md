@@ -123,7 +123,8 @@ cd DSClient && xcodegen generate --spec project.yml && open DSClient.xcodeproj
 |---|---|
 | **SideStore 自己点不开/闪退** | 它本身就是那个 7 天证书的 App，没有任何东西能替它续签。用 iLoader 覆盖重装一次（数据保留），再在 SideStore 里 `Refresh All` 复活其余 App |
 | iLoader 提示「已达证书数量上限，将撤销现有证书」 | 点继续。旧证书已废，撤销无额外损失；不撤销装不了新的 |
-| iLoader 登录阶段失败（auth / anisette / `-80045` / `503` / `-22410`） | 先看版本：**低于 2.4.0 一律先去升级**。苹果在 2026-10-12 改了账号验证接口，旧版工具在登录这一步就死，与账号无关。升级后 Anisette 保持默认 `Jkcoxson`，双重认证必须走「受信任设备批准」，短信码通道当前是坏的 |
+| iLoader 登录阶段失败（auth / anisette / `-80045` / `503`） | 先看版本：**当前最新是 2.4.2（2026-11-20）**，低于它先升级。苹果在 2026-10-12 改了账号验证接口，旧版工具在登录这一步就死，与账号无关。Anisette 保持默认，双重认证必须走「受信任设备批准」，短信码通道当前是坏的 |
+| **`-22410`（Auth error）** | 见下方「`-22410` 的固定处理」。**换 Anisette 服务器无效**，不必在这上面花时间 |
 | 越试越难进，报 `429` / `503` | 苹果限流。停 30 分钟以上再试，别对着同一个账号连续点 |
 | 不确定是账号问题还是工具问题 | 浏览器登录 account.apple.com：能正常登说明账号没锁，问题在工具/Anisette；要求解锁或改密才是账号侧 |
 | App 提示「不受信任的开发者」 | 设置 → VPN与设备管理 → 信任 Apple ID 证书 |
@@ -131,6 +132,19 @@ cd DSClient && xcodegen generate --spec project.yml && open DSClient.xcodeproj
 | App 闪退/打不开 | 证书过期，回 SideStore 点 Refresh；或开发者模式没开 |
 | 续签静默失败 | 代理类 VPN 与 LocalDevVPN 互斥，续签时全部关掉 |
 | 安装报证书数量上限 | 免费 ID 最多 3 个 App，先在 SideStore 里删掉不用的 |
+
+### `-22410` 的固定处理
+
+这个错误发生在 Apple 校验完 anisette **之后**，属晚期校验失败：本地缓存的 anisette 状态与本次登录声明的客户端信息对不上就报它。服务器只负责提供数据，错的是本地缓存这一份，所以换服务器不会有效果。
+
+按顺序做，两步都要做：
+
+1. 先选中设备（第二项需要设备上下文才能执行）。
+2. 设置 → `Reset Anisette State` → 确认，然后重新输一次双重认证码。
+3. 设置 → `Delete Stored Pairing` → 确认。
+4. 完全退出 iLoader（不是最小化）再打开，重新登录。
+
+issue #1285 里的验证结果：单做这两步即可恢复，不必换账号；两步做完仍报同一码，再换一个 Apple ID 重走一遍。
 
 修好 SideStore 后请确认 `Refresh All` 列表里**有没有 SideStore 自己**：有，说明它能自续，从此不用再插线；没有，说明它 7 天后仍会过期，需要定期用 iLoader 覆盖重装。
 
