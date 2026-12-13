@@ -33,22 +33,43 @@ final class GestureTourTests: XCTestCase {
     }
 
     func testGestureTour() throws {
-        // 不再让 XCTest 负责冷启动：WebKit 三个辅助进程在 CI 的模拟器里各要 6~7 秒，
-        // 加上 Markdown 渲染会超过 XCTest 等待静止状态的上限（实测约 24 秒），
-        // 表现为 app is not running。工作流已用 simctl 预启动并铺好内容，这里只做 activate。
-        app.activate()
-        if app.state != .runningForeground {
-            issues.append("activate 后 App 不在前台，state=\(app.state.rawValue)，回退为 launch")
-            app.launchEnvironment["DS_DEMO_SEED"] = "1"
-            app.launch()
-        }
+        // 关键：以空态启动（这一路径已验证能过 XCTest 的启动空闲检查），
+        // 内容由测试自己打字发送触发，回放在测试运行期发生，不再与启动窗口抢时间。
+        app.launchEnvironment["DS_DEMO_OFFLINE"] = "1"
+        app.launchEnvironment["DS_DEMO_LIGHT"] = "1"
+        app.launchEnvironment["DS_RESET_STATE"] = "1"
+        app.launch()
 
-        guard waitForThinkingHeader() else {
-            shot("00-no-content")
-            XCTFail("渲染器始终未就绪：" + issues.joined(separator: " / "))
+        // 0. 输入并发送（本身就是一次点击 + 键盘 + 按钮验证）
+        let field = app.textFields.firstMatch
+        guard field.waitForExistence(timeout: 90) else {
+            shot("00-no-field")
+            XCTFail("输入框未出现")
             return
         }
-        pause(2.5)
+        field.tap()
+        pause(1.2)
+        shot("00a-keyboard-up")
+        field.typeText("测试手势")
+        pause(0.6)
+        shot("00b-typed")
+
+        let send = app.buttons.matching(identifier: "composer.send").firstMatch
+        if send.exists && send.isHittable {
+            send.tap()
+        } else {
+            issues.append("发送按钮不可点")
+            center(dx: 0.92, dy: 0.92).tap()
+        }
+        pause(2.0)
+        shot("00c-sent")
+
+        guard waitForThinkingHeader(timeout: 90) else {
+            shot("00d-no-content")
+            XCTFail("发送后未出现思考框：" + issues.joined(separator: " / "))
+            return
+        }
+        pause(8)
         shot("01-final-at-bottom")
 
         // 1. 纵向滑动到顶部：顶部内容是否被顶栏裁切、顶部渐隐是否出现

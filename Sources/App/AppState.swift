@@ -19,6 +19,12 @@ final class AppState {
 
     init() {
         apiKey = Keychain.read() ?? ""
+        // 自动化场景需要一个干净的起点：清掉上一轮留下的会话，避免启动即带内容
+        if ProcessInfo.processInfo.environment["DS_RESET_STATE"] == "1" {
+            for conversation in store.conversations {
+                store.delete(conversation.id)
+            }
+        }
         if let latest = store.conversations.first {
             session = makeSession(for: latest)
         }

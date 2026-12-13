@@ -1,5 +1,13 @@
 import Foundation
 
+/// 演示与自动化开关。
+/// - offline：发送时不请求网络，直接播本地剧本（供 UI 测试在没有 Key 的环境里走真实链路）
+/// - light：剧本用不含公式与代码围栏的轻量版本，避免模拟器里渲染耗时过长
+enum DemoMode {
+    static var offline: Bool { ProcessInfo.processInfo.environment["DS_DEMO_OFFLINE"] == "1" }
+    static var light: Bool { ProcessInfo.processInfo.environment["DS_DEMO_LIGHT"] == "1" }
+}
+
 /// 模拟器演示剧本：只提供文本，渲染、思考框计时与收尾都走线上同一套代码。
 enum DemoScript {
     static let question = "解方程 x² − 3x + 2 = 0，并说明判别式在这里起什么作用"

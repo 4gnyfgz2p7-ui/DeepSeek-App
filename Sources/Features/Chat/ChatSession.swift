@@ -50,6 +50,14 @@ final class ChatSession {
     func send(_ raw: String, location: String? = nil) {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isStreaming else { return }
+
+        // 离线演示：不碰网络与 Key，直接走本地剧本。
+        // 这条分支让 UI 测试能在启动之后才产生内容，从而避开 XCTest 的启动空闲窗口限制。
+        if DemoMode.offline {
+            runDemo(loops: 1, question: text)
+            return
+        }
+
         guard !keyProvider().isEmpty else {
             lastError = "尚未填写 API Key，请到设置中填入"
             return
@@ -101,13 +109,13 @@ final class ChatSession {
     ///
     /// `loops` 用于自动化截图：CI 上录屏进程初始化要二十多秒，
     /// 单次回放很容易整段落在捕获窗口之外，循环若干次后任意时刻截图都能抓到流式中段。
-    func runDemo(loops: Int = 1) {
+    func runDemo(loops: Int = 1, question: String? = nil) {
         guard !isStreaming else { return }
 
         task = Task { [weak self] in
             guard let self else { return }
             for round in 0..<max(1, loops) {
-                await self.demoTurn(round: round)
+                await self.demoTurn(round: round, question: question)
                 guard round + 1 < max(1, loops) else { return }
                 // 每轮之间清回空态，让下一轮从「正在思考」重新开始
                 try? await Task.sleep(for: .seconds(2))
@@ -117,8 +125,13 @@ final class ChatSession {
     }
 
     /// 单轮回放：每轮自建用户消息，节奏贴近真实网络，等待可被取消
-    private func demoTurn(round: Int) async {
-        let node = ChatNode(parentID: conversation.activeLeafID, role: .user, text: DemoScript.question)
+    private func demoTurn(round: Int, question: String? = nil) async {
+        let turns = DemoMode.light
+            ? (think: DemoScript.gestureThinking, answer: DemoScript.gestureAnswer)
+            : (think: DemoScript.thinking, answer: DemoScript.answer)
+        let userText = question ?? (DemoMode.light ? DemoScript.gestureQuestion : DemoScript.question)
+
+        let node = ChatNode(parentID: conversation.activeLeafID, role: .user, text: userText)
         conversation.nodes.append(node)
         conversation.activeLeafID = node.id
         conversation.updatedAt = Date()
@@ -140,15 +153,17 @@ final class ChatSession {
         // 之前 15~20ms/块会把整个流式过程压进一个渲染帧，等于没验证流式路径。
         let t0 = Date()
         NSLog("[demo] round %d start", round)
+        let thinkingChunks = DemoScript.chunks(turns.think, size: 3)
+        let answerChunks = DemoScript.chunks(turns.answer, size: 2)
         try? await Task.sleep(for: .milliseconds(900))
-        for chunk in DemoScript.thinkingChunks {
+        for chunk in thinkingChunks {
             if Task.isCancelled { return }
             streamThinking += chunk
             try? await Task.sleep(for: .milliseconds(35))
         }
         NSLog("[demo] thinking done at %.2fs", Date().timeIntervalSince(t0))
         try? await Task.sleep(for: .milliseconds(500))
-        for chunk in DemoScript.answerChunks {
+        for chunk in answerChunks {
             if Task.isCancelled { return }
             streamText += chunk
             try? await Task.sleep(for: .milliseconds(22))

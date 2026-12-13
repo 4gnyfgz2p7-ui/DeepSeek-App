@@ -84,14 +84,14 @@ jobs:
           xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i dsclient || echo "(启动后进程不存在)"
           xcrun simctl io "$UDID" screenshot saga-manual-launch.png || true
 
-      - name: Pre-launch with light seed
+      - name: Warm up WebKit with empty state
         run: |
           set -uo pipefail
           APP=$(find build/Build/Products -maxdepth 3 -name "DSClient.app" | head -1)
           # 先铺好轻量内容并让 WebView 完成首屏：WebKit 在这里各要 6~7 秒，
           # 放在测试里等会撞上 XCTest 的启动上限，所以提前在 simctl 里启动。
           xcrun simctl install "$UDID" "$APP" || true
-          SIMCTL_CHILD_DS_DEMO_SEED=1 xcrun simctl launch --terminate-running-process "$UDID" link.aitimes.dsclient || true
+          SIMCTL_CHILD_DS_DEMO=0 SIMCTL_CHILD_DS_RESET_STATE=1 xcrun simctl launch --terminate-running-process "$UDID" link.aitimes.dsclient || true
           sleep 50
           xcrun simctl io "$UDID" screenshot shots-prelaunch.png || true
 

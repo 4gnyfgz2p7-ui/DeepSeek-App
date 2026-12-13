@@ -102,6 +102,7 @@ struct Composer: View {
                     .transition(.scale.combined(with: .opacity))
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("composer.send")
         }
     }
 
