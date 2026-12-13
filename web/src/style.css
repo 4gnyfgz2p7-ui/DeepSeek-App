@@ -38,8 +38,25 @@ body {
   overflow-wrap: break-word;
 }
 
+.hidden {
+  display: none !important;
+}
+
+/* 新消息入场：节点只创建一次，因此这段动画只播一次，不会随增量重绘反复触发 */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .msg {
   margin-bottom: 22px;
+  animation: rise 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 .msg.user {
@@ -58,37 +75,66 @@ body {
 /* ---------- 思考框 ---------- */
 
 .thinking {
-  margin: 0 0 10px;
-  padding-left: 12px;
-  border-left: 2px solid var(--hairline);
+  margin: 0 0 12px;
 }
 
 .thinking-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0;
+  gap: 8px;
+  padding: 0 0 0 9px;
   border: 0;
   background: none;
   color: var(--secondary);
-  font-size: 14px;
   font-family: inherit;
+  font-size: 15px;
+  transition: color 0.2s ease;
 }
 
 .thinking-head .chev {
   color: var(--tertiary);
   font-size: 12px;
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.thinking.open .thinking-head .chev {
+  transform: rotate(180deg);
+}
+
+/* 高度过渡用 grid 0fr→1fr：贴合内容实际高度，max-height 只能拍一个上限 */
+.thinking-swap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.thinking.open .thinking-swap {
+  grid-template-rows: 1fr;
 }
 
 .thinking-body {
-  max-height: 220px;
-  margin-top: 6px;
-  overflow-y: auto;
+  min-height: 0;
+  margin: 6px 0 0 9px;
+  padding-left: 14px;
+  overflow: hidden;
+  border-left: 1px solid var(--hairline);
   color: var(--secondary);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.62;
   white-space: pre-wrap;
+}
+
+.thinking-inner {
+  overflow: hidden;
+}
+
+/* 流式期间：限定可视高度，底部渐隐，旧行向上滚出 */
+.thinking.live .thinking-inner {
+  max-height: 168px;
+  overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to bottom, #000 0, #000 68%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 68%, transparent 100%);
 }
 
 /* ---------- 正文 ---------- */
@@ -178,6 +224,59 @@ code.inline {
   background: rgba(127, 127, 127, 0.18);
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 15px;
+}
+
+/* ---------- 顶部渐隐与回到底部 ---------- */
+
+#top-fade {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 20;
+  height: 56px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+  background: linear-gradient(to bottom, var(--bg) 0%, var(--bg) 40%, transparent 100%);
+}
+
+html.scrolled #top-fade {
+  opacity: 1;
+}
+
+#to-bottom {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translateY(10px) scale(0.92);
+  pointer-events: none;
+  color: var(--text);
+  background: rgba(38, 38, 42, 0.62);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root[data-theme='light'] #to-bottom {
+  border-color: rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+#to-bottom.show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
 
 /* ---------- 代码块 ---------- */

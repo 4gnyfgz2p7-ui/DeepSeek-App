@@ -25,6 +25,20 @@ extension Color {
     }
 }
 
+extension View {
+    /// 液态玻璃的统一入口。
+    /// 参数集中在这里：后续要换成 clear / 调整 tint 强度，只改这一处，
+    /// 不会散落到每个调用点。iOS 26 起为系统原生材质，无需自己模拟反光。
+    @ViewBuilder
+    func liquidGlass<S: Shape>(in shape: S, tint: Color? = nil) -> some View {
+        if let tint {
+            self.glassEffect(.regular.tint(tint).interactive(), in: shape)
+        } else {
+            self.glassEffect(.regular.interactive(), in: shape)
+        }
+    }
+}
+
 struct CircleIconButton: View {
     var systemName: String
     var action: () -> Void
@@ -34,8 +48,8 @@ struct CircleIconButton: View {
             Image(systemName: systemName)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Theme.text)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(Theme.surfaceRaised))
+                .frame(width: 38, height: 38)
+                .liquidGlass(in: Circle())
         }
         .buttonStyle(.plain)
     }
@@ -48,7 +62,7 @@ struct ToggleChip: View {
 
     var body: some View {
         Button {
-            withAnimation(.easeOut(duration: 0.15)) { isOn.toggle() }
+            withAnimation(.snappy(duration: 0.2)) { isOn.toggle() }
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: systemName)
@@ -56,12 +70,10 @@ struct ToggleChip: View {
                 Text(title)
                     .font(.system(size: 13, weight: .medium))
             }
-            .foregroundStyle(isOn ? Theme.accent : Theme.tertiaryText)
-            .padding(.horizontal, 10)
+            .foregroundStyle(isOn ? Theme.accent : Theme.secondaryText)
+            .padding(.horizontal, 11)
             .padding(.vertical, 7)
-            .background(
-                Capsule().fill(isOn ? Theme.accent.opacity(0.14) : Color.white.opacity(0.04))
-            )
+            .liquidGlass(in: Capsule(), tint: isOn ? Theme.accent.opacity(0.32) : nil)
         }
         .buttonStyle(.plain)
     }
