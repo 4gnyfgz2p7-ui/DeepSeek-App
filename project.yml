@@ -14,9 +14,8 @@ settings:
     SWIFT_STRICT_CONCURRENCY: minimal
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     TARGETED_DEVICE_FAMILY: "1"
-    CODE_SIGN_IDENTITY: ""
-    CODE_SIGNING_REQUIRED: "NO"
-    CODE_SIGNING_ALLOWED: "NO"
+    # 关签名的设置只放在归档命令里（.github/workflows/build.yml），不要在工程基线写死：
+    # 写死会把 ad-hoc 签名变成「空权限」，XCTest 因此无法把测试进程挂到 App 上。
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
 
 packages: {}

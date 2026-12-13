@@ -79,7 +79,9 @@ jobs:
           if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "get-task-allow"; then
             echo "HAS get-task-allow：XCTest 可以注入"
           else
-            echo "MISSING get-task-allow：测试必然报 app is not running"
+            echo "MISSING get-task-allow：就地补签一次"
+            codesign --force --sign - --entitlements Support/DSClient.entitlements "$APP"
+            codesign -d --entitlements - "$APP" 2>/dev/null | head -10
           fi
           echo "=== 手动安装并启动 ==="
           xcrun simctl install "$UDID" "$APP" || true
