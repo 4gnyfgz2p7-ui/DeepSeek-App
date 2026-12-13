@@ -35,30 +35,14 @@ struct Composer: View {
     /// 输入区是一整张玻璃卡片：正文行与工具行同卡，和参考界面的结构一致
     private var glassCard: some View {
         VStack(spacing: 9) {
-            HStack(alignment: .bottom, spacing: 8) {
-                TextField("按住说话", text: $text, axis: .vertical)
-                    .focused(focused)
-                    .lineLimit(1...6)
-                    .font(.system(size: 17))
-                    .foregroundStyle(Theme.text)
-                    .tint(Theme.accent)
-                    .padding(.top, 11)
-                    .padding(.bottom, 1)
-
-                if session.isStreaming {
-                    Button {
-                        session.stop()
-                    } label: {
-                        Image(systemName: "stop.fill")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(Theme.background)
-                            .frame(width: 28, height: 28)
-                            .background(Circle().fill(Theme.text))
-                    }
-                    .buttonStyle(.plain)
-                    .transition(.scale.combined(with: .opacity))
-                }
-            }
+            TextField("按住说话", text: $text, axis: .vertical)
+                .focused(focused)
+                .lineLimit(1...6)
+                .font(.system(size: 17))
+                .foregroundStyle(Theme.text)
+                .tint(Theme.accent)
+                .padding(.top, 11)
+                .padding(.bottom, 1)
 
             HStack(spacing: 8) {
                 ToggleChip(title: "深度思考", systemName: "brain", isOn: $settings.deepThinking)
