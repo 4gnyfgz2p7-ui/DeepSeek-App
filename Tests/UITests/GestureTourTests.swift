@@ -33,8 +33,9 @@ final class GestureTourTests: XCTestCase {
     }
 
     func testGestureTour() throws {
-        app.launchEnvironment["DS_DEMO"] = "1"
-        app.launchEnvironment["DS_DEMO_LOOPS"] = "1"
+        // 静态种子：内容一次性铺好，App 能很快进入 idle，XCTest 的 launch 才不会超时。
+        // 流式回放另由 simulate 工作流验证。
+        app.launchEnvironment["DS_DEMO_SEED"] = "1"
         app.launch()
 
         guard waitForThinkingHeader() else {

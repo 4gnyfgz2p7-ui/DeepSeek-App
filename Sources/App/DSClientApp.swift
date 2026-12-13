@@ -52,6 +52,14 @@ struct RootView: View {
                 ProcessInfo.processInfo.environment["DS_DEMO"] ?? "-",
                 ProcessInfo.processInfo.environment["DS_DEMO_TOP"] ?? "-"
             )
+            // 静态种子：只铺内容、不做流式，供 UI 测试在稳定布局下检查手势
+            if ProcessInfo.processInfo.environment["DS_DEMO_SEED"] == "1" {
+                guard !app.demoStarted else { return }
+                app.demoStarted = true
+                if app.session == nil { app.newConversation() }
+                app.session?.seedDemo()
+                return
+            }
             // 模拟器演示：环境变量驱动，跳过密钥要求，用本地剧本走一遍真实渲染
             if ProcessInfo.processInfo.environment["DS_DEMO"] == "1" {
                 guard !app.demoStarted else { return }

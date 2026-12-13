@@ -81,6 +81,21 @@ final class ChatSession {
 
     // MARK: - 演示回放（模拟器专用）
 
+    /// 只铺一份完整的问答，不做流式。
+    /// UI 测试要的是稳定布局：流式回放会让主线程持续被唤醒，
+    /// XCTest 的 launch 等不到 idle，会直接报 app is not running。
+    func seedDemo() {
+        guard conversation.nodes.isEmpty else { return }
+        let user = ChatNode(parentID: nil, role: .user, text: DemoScript.question)
+        var assistant = ChatNode(parentID: user.id, role: .assistant, text: DemoScript.answer)
+        assistant.thinking = DemoScript.thinking
+        assistant.thinkingSeconds = 12
+        conversation.nodes = [user, assistant]
+        conversation.activeLeafID = assistant.id
+        conversation.updatedAt = Date()
+        store.save(conversation)
+    }
+
     /// 与线上完全相同的观察属性与收尾路径，只有文本来源换成本地剧本。
     /// 用于在没有 API Key 的模拟器里验证真实渲染，不是另做一套界面。
     ///
