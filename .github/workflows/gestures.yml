@@ -75,7 +75,12 @@ jobs:
           APP=$(find build/Build/Products -maxdepth 3 -name "DSClient.app" | head -1)
           echo "APP=$APP"
           echo "=== 签名与权限 ==="
-          codesign -dv --entitlements :- "$APP" 2>&1 | head -30 || true
+          codesign -dv --entitlements - "$APP" 2>&1 | head -30 || true
+          if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "get-task-allow"; then
+            echo "HAS get-task-allow：XCTest 可以注入"
+          else
+            echo "MISSING get-task-allow：测试必然报 app is not running"
+          fi
           echo "=== 手动安装并启动 ==="
           xcrun simctl install "$UDID" "$APP" || true
           SIMCTL_CHILD_DS_DEMO=1 xcrun simctl launch "$UDID" link.aitimes.dsclient || true

@@ -35,6 +35,9 @@ targets:
     settings:
       base:
         INFOPLIST_FILE: Support/Info.plist
+        # XCTest 注入进程要求 get-task-allow。工程基线关闭了签名，
+        # 不显式给这份权限时 ad-hoc 签名是「空权限」，表现为 app is not running。
+        CODE_SIGN_ENTITLEMENTS: Support/DSClient.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: link.aitimes.dsclient
         PRODUCT_NAME: DSClient
         MARKETING_VERSION: "0.1.0"
