@@ -2,8 +2,9 @@ import XCTest
 
 /// 手势巡检：在真实模拟器上用真实触摸输入走一遍点击、滑动、长按、横向拖拽与键盘。
 ///
-/// 只做「执行 + 留证」，不做脆弱的断言：Web 内容的可访问性树在不同系统版本上不稳定，
-/// 因此元素找不到时回退到坐标操作，并把每一处异常记进 issues，最后统一报告。
+/// 拆成两个用例是为了定位问题：
+/// - testLaunchOnly 不跑回放，只验证 App 在测试宿主下能否稳定运行；
+/// - testGestureTour 跑回放（渲染器就有内容）后逐项执行手势并留证。
 /// 截图通过 XCTAttachment 带出，CI 侧用 xcresulttool 导出成 png。
 final class GestureTourTests: XCTestCase {
 
@@ -13,12 +14,29 @@ final class GestureTourTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = true
         app = XCUIApplication()
-        app.launchEnvironment["DS_DEMO"] = "1"
-        app.launchEnvironment["DS_DEMO_LOOPS"] = "1"
+    }
+
+    /// 纯启动：不注入回放，排除渲染负载的影响
+    func testLaunchOnly() throws {
+        app.launchEnvironment["DS_DEMO"] = "0"
         app.launch()
+        pause(6)
+        shot("launch-01-after-6s")
+        if app.state != .runningForeground {
+            issues.append("启动后 6 秒 App 不处于前台，state=\(app.state.rawValue)")
+        }
+        pause(8)
+        shot("launch-02-after-14s")
+        if !issues.isEmpty {
+            XCTFail(issues.joined(separator: " / "))
+        }
     }
 
     func testGestureTour() throws {
+        app.launchEnvironment["DS_DEMO"] = "1"
+        app.launchEnvironment["DS_DEMO_LOOPS"] = "1"
+        app.launch()
+
         guard waitForThinkingHeader() else {
             shot("00-no-content")
             XCTFail("渲染器始终未就绪：" + issues.joined(separator: " / "))
@@ -64,7 +82,7 @@ final class GestureTourTests: XCTestCase {
         pause(1.0)
         shot("06-horizontal-drag")
 
-        // 5. 滑到底部：回底按钮应先出现再消失
+        // 5. 滑到底部
         app.swipeUp()
         app.swipeUp()
         pause(1.2)
@@ -136,7 +154,6 @@ final class GestureTourTests: XCTestCase {
     // MARK: - 工具
 
     private func waitForThinkingHeader(timeout: TimeInterval = 180) -> Bool {
-        // 渲染器在模拟器冷启动可能要二十秒，回放还要十秒，给足余量
         let header = element(label: "思考过程")
         let ready = header.waitForExistence(timeout: timeout)
         if !ready {

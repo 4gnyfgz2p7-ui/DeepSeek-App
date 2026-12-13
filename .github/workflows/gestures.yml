@@ -60,13 +60,13 @@ jobs:
       - name: Build for testing
         run: |
           set -o pipefail
+          # 让 Xcode 自己按 CODE_SIGN_ENTITLEMENTS 生成权限。
+          # 不再手工 codesign 补签：补签会破坏 bundle 签名一致性，反而启动失败。
           xcodebuild build-for-testing \
             -project DSClient.xcodeproj \
             -scheme DSClient \
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=YES \
-            CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="-" | tail -25
 
       - name: Sanity check manual launch
@@ -76,19 +76,12 @@ jobs:
           echo "APP=$APP"
           echo "=== 签名与权限 ==="
           codesign -dv --entitlements - "$APP" 2>&1 | head -30 || true
-          if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q "get-task-allow"; then
-            echo "HAS get-task-allow：XCTest 可以注入"
-          else
-            echo "MISSING get-task-allow：就地补签一次"
-            codesign --force --sign - --entitlements Support/DSClient.entitlements "$APP"
-            codesign -d --entitlements - "$APP" 2>/dev/null | head -10
-          fi
           echo "=== 手动安装并启动 ==="
           xcrun simctl install "$UDID" "$APP" || true
-          SIMCTL_CHILD_DS_DEMO=1 xcrun simctl launch "$UDID" link.aitimes.dsclient || true
-          sleep 8
+          SIMCTL_CHILD_DS_DEMO=0 xcrun simctl launch "$UDID" link.aitimes.dsclient || true
+          sleep 10
           echo "=== 进程是否仍在 ==="
-          xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i dsclient || echo "(启动后进程不存在，说明 App 自身启动即退出)"
+          xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i dsclient || echo "(启动后进程不存在)"
           xcrun simctl io "$UDID" screenshot saga-manual-launch.png || true
 
       - name: Run gesture tour
@@ -101,27 +94,21 @@ jobs:
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath build \
             -resultBundlePath build/gestures.xcresult \
-            -only-testing:DSClientUITests/GestureTourTests/testGestureTour \
-            CODE_SIGNING_ALLOWED=YES \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="-" | tail -60
+            CODE_SIGN_IDENTITY="-" | tail -80
 
       - name: Dump crash diagnostics
         if: failure()
         run: |
           set +e
-          echo "=== 最近的崩溃报告 ==="
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/DSClient*.ips 2>/dev/null | head -2); do
             echo "--- $f ---"
-            head -c 3000 "$f"
+            head -c 20000 "$f"
             echo
           done
-          echo "=== 模拟器内日志 ==="
-          xcrun simctl spawn "$UDID" log show --last 4m \
-            --predicate 'process == "DSClient" OR process == "DSClientUITests-Runner"' \
-            --style compact 2>/dev/null | tail -80
-          echo "=== 测试包与 App 的依赖 ==="
-          otool -L build/Build/Products/Debug-iphonesimulator/DSClient.app/DSClient 2>/dev/null | head -20
+          echo "=== 模拟器内日志（截获启动被拒/看门狗） ==="
+          xcrun simctl spawn "$UDID" log show --last 5m \
+            --predicate 'process == "DSClient" OR eventMessage CONTAINS "link.aitimes.dsclient"' \
+            --style compact 2>/dev/null | grep -aiE "watchdog|quiesc|launch|denied|crash|exception|terminat" | tail -40
           true
 
       - name: Export screenshots
