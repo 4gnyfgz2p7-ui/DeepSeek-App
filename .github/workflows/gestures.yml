@@ -61,6 +61,9 @@ jobs:
         run: |
           set -o pipefail
           rm -rf build/gestures.xcresult
+          # 关键：XCTest 需要注入进程，被测试的 App 必须带 get-task-allow 权限。
+          # 工程基线里 CODE_SIGNING_ALLOWED=NO（供未签名归档用）会把它剥掉，
+          # 表现为「app is not running」。这里对模拟器用 ad-hoc 签名覆盖掉。
           xcodebuild test \
             -project DSClient.xcodeproj \
             -scheme DSClient \
@@ -68,7 +71,25 @@ jobs:
             -derivedDataPath build \
             -resultBundlePath build/gestures.xcresult \
             -only-testing:DSClientUITests/GestureTourTests/testGestureTour \
-            CODE_SIGNING_ALLOWED=NO | tail -60
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="" | tail -60
+
+      - name: Dump crash diagnostics
+        if: failure()
+        run: |
+          set -uo pipefail
+          echo "=== 最近的崩溃报告 ==="
+          ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3 | while read -r f; do
+            echo "--- $f ---"
+            head -c 4000 "$f" || true
+          done
+          echo "=== 模拟器内 App 日志 ==="
+          xcrun simctl spawn "$UDID" log show --last 3m \
+            --predicate 'process == "DSClient" OR process == "DSClientUITests-Runner"' \
+            --style compact 2>/dev/null | tail -60 || true
 
       - name: Export screenshots
         if: always()
