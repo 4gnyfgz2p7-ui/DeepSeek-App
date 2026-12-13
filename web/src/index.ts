@@ -96,6 +96,9 @@ function makeSlot(m: Msg): Slot {
   const head = el('button', 'thinking-head')
   head.dataset.action = 'toggle-thinking'
   head.dataset.id = m.id
+  // 语义标签供 UI 测试定位；点击区域不变
+  head.setAttribute('aria-label', '思考过程')
+  head.setAttribute('role', 'button')
   const label = el('span', 'label')
   const chev = el('span', 'chev')
   head.append(label, chev)

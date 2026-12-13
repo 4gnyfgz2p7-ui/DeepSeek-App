@@ -1,0 +1,94 @@
+name: gestures
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/gestures.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  uitests:
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          curl -sL -o /tmp/xcodegen.zip \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          sudo install -d /usr/local/bin /usr/local/share
+          sudo cp -R /tmp/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          if [ -d /tmp/xcodegen/share/xcodegen ]; then
+            sudo rm -rf /usr/local/share/xcodegen
+            sudo cp -R /tmp/xcodegen/share/xcodegen /usr/local/share/xcodegen
+          fi
+          sudo chmod +x /usr/local/bin/xcodegen
+          xcodegen --version
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build renderer
+        run: |
+          set -euo pipefail
+          cd web
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Boot simulator
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available \
+            | grep -E "iPhone" | head -1 \
+            | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1)
+          echo "device: $UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Run gesture tour
+        run: |
+          set -o pipefail
+          rm -rf build/gestures.xcresult
+          xcodebuild test \
+            -project DSClient.xcodeproj \
+            -scheme DSClient \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath build \
+            -resultBundlePath build/gestures.xcresult \
+            -only-testing:DSClientUITests/GestureTourTests/testGestureTour \
+            CODE_SIGNING_ALLOWED=NO | tail -60
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          set -uo pipefail
+          mkdir -p shots
+          if [ -d build/gestures.xcresult ]; then
+            xcrun xcresulttool export attachments \
+              --path build/gestures.xcresult \
+              --output-path shots || true
+            cat shots/manifest.json 2>/dev/null | head -80 || true
+            ls -lh shots | head -30
+          else
+            echo "没有生成 xcresult，测试大概率在更早的步骤就失败了"
+          fi
+
+      - name: Upload captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gesture-shots
+          path: shots
+          retention-days: 14

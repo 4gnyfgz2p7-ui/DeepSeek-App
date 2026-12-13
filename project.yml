@@ -42,12 +42,30 @@ targets:
         GENERATE_INFOPLIST_FILE: "NO"
         SUPPORTS_MACCATALYST: "NO"
 
+  DSClientUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/UITests
+    dependencies:
+      - target: DSClient
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: link.aitimes.dsclient.uitests
+        TEST_TARGET_NAME: DSClient
+        GENERATE_INFOPLIST_FILE: "YES"
+
 schemes:
   DSClient:
     build:
       targets:
         DSClient: all
+        DSClientUITests: [test]
     run:
       config: Debug
     archive:
       config: Release
+    test:
+      config: Debug
+      targets:
+        - DSClientUITests

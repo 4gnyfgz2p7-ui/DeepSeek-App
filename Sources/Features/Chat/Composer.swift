@@ -53,6 +53,7 @@ struct Composer: View {
                 CircleIconButton(systemName: "plus") {
                     show(hint: "图片与文件入口将在附件阶段接入")
                 }
+                .accessibilityIdentifier("composer.plus")
 
                 CircleIconButton(systemName: focused.wrappedValue ? "mic" : "keyboard") {
                     if focused.wrappedValue {

@@ -52,6 +52,7 @@ struct CircleIconButton: View {
                 .liquidGlass(in: Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(systemName)
     }
 }
 
