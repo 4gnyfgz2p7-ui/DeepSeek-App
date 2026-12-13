@@ -17,3 +17,4 @@ _local/
 .token
 .token.captured
 tools/capture_server.py
+_sim/
