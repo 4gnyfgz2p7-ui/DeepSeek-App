@@ -57,7 +57,7 @@ struct RootView: View {
                 guard !app.demoStarted else { return }
                 app.demoStarted = true
                 if app.session == nil { app.newConversation() }
-                // 必须等渲染器就绪再开始：模拟器上 WKWebView 冷启动实测要 20 秒以上，
+                // 必须等渲染器就绪再开始：模拟器上 WKWebView 冷启动实测要 5~21 秒，
                 // 提前开始会让全部增量堆在队列里，就绪那一刻一次性补发，屏幕直接跳到终态。
                 Task { @MainActor in
                     let deadline = Date().addingTimeInterval(90)
@@ -65,13 +65,10 @@ struct RootView: View {
                         try? await Task.sleep(for: .milliseconds(120))
                     }
                     try? await Task.sleep(for: .milliseconds(400))
-                    app.session?.runDemo()
-                    // 验证用开关：DS_DEMO_TOP=1 时等回放收尾后把正文滚回顶部，
-                    // 用来确认已收起的思考框与首段内容确实渲染在列表顶部
-                    if ProcessInfo.processInfo.environment["DS_DEMO_TOP"] == "1" {
-                        try? await Task.sleep(for: .seconds(12))
-                        app.transcript.scrollToTop()
-                    }
+                    // 循环回放：CI 的录屏与截图窗口相对启动有二十秒级抖动，
+                    // 单次回放会整段落在窗口之外，循环后任意时刻都能抓到流式中段
+                    let loops = Int(ProcessInfo.processInfo.environment["DS_DEMO_LOOPS"] ?? "") ?? 4
+                    app.session?.runDemo(loops: loops)
                 }
                 return
             }

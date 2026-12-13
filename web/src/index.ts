@@ -226,7 +226,8 @@ function render() {
   }
 
   if (state.stick) scrollToBottom()
-  updateToBottom()
+  // 内容刚变高时同步读 scrollHeight 拿到的是上一帧的布局，等一帧再判断是否要显示回底按钮
+  requestAnimationFrame(updateToBottom)
 }
 
 let scheduled = false

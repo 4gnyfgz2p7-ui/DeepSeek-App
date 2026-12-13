@@ -83,9 +83,26 @@ final class ChatSession {
 
     /// 与线上完全相同的观察属性与收尾路径，只有文本来源换成本地剧本。
     /// 用于在没有 API Key 的模拟器里验证真实渲染，不是另做一套界面。
-    func runDemo() {
+    ///
+    /// `loops` 用于自动化截图：CI 上录屏进程初始化要二十多秒，
+    /// 单次回放很容易整段落在捕获窗口之外，循环若干次后任意时刻截图都能抓到流式中段。
+    func runDemo(loops: Int = 1) {
         guard !isStreaming else { return }
 
+        task = Task { [weak self] in
+            guard let self else { return }
+            for round in 0..<max(1, loops) {
+                await self.demoTurn(round: round)
+                guard round + 1 < max(1, loops) else { return }
+                // 每轮之间清回空态，让下一轮从「正在思考」重新开始
+                try? await Task.sleep(for: .seconds(2))
+                self.resetForDemo()
+            }
+        }
+    }
+
+    /// 单轮回放：每轮自建用户消息，节奏贴近真实网络，等待可被取消
+    private func demoTurn(round: Int) async {
         let node = ChatNode(parentID: conversation.activeLeafID, role: .user, text: DemoScript.question)
         conversation.nodes.append(node)
         conversation.activeLeafID = node.id
@@ -104,31 +121,40 @@ final class ChatSession {
         streamingID = turnID
         lastStreamingID = turnID
 
-        task = Task { [weak self] in
-            guard let self else { return }
-            // 节奏贴近真实网络：首 token 有延迟、增量以「肉眼可辨」的速度到达。
-            // 之前 15~20ms/块会把整个流式过程压进一个渲染帧，等于没验证流式路径。
-            let t0 = Date()
-            NSLog("[demo] start thinking@%.2f", t0.timeIntervalSince1970)
-            try? await Task.sleep(for: .milliseconds(900))
-            NSLog("[demo] first-chunk after %.2fs", Date().timeIntervalSince(t0))
-            for chunk in DemoScript.thinkingChunks {
-                if Task.isCancelled { return }
-                self.streamThinking += chunk
-                try? await Task.sleep(for: .milliseconds(35))
-            }
-            NSLog("[demo] thinking done at %.2fs (%d chunks)", Date().timeIntervalSince(t0), DemoScript.thinkingChunks.count)
-            try? await Task.sleep(for: .milliseconds(500))
-            NSLog("[demo] answer start at %.2fs", Date().timeIntervalSince(t0))
-            for chunk in DemoScript.answerChunks {
-                if Task.isCancelled { return }
-                self.streamText += chunk
-                try? await Task.sleep(for: .milliseconds(22))
-            }
-            NSLog("[demo] answer done at %.2fs (%d chunks)", Date().timeIntervalSince(t0), DemoScript.answerChunks.count)
-            self.finalize(leaf: node.id)
-            NSLog("[demo] finalized at %.2fs", Date().timeIntervalSince(t0))
+        // 节奏贴近真实网络：首 token 有延迟、增量以「肉眼可辨」的速度到达。
+        // 之前 15~20ms/块会把整个流式过程压进一个渲染帧，等于没验证流式路径。
+        let t0 = Date()
+        NSLog("[demo] round %d start", round)
+        try? await Task.sleep(for: .milliseconds(900))
+        for chunk in DemoScript.thinkingChunks {
+            if Task.isCancelled { return }
+            streamThinking += chunk
+            try? await Task.sleep(for: .milliseconds(35))
         }
+        NSLog("[demo] thinking done at %.2fs", Date().timeIntervalSince(t0))
+        try? await Task.sleep(for: .milliseconds(500))
+        for chunk in DemoScript.answerChunks {
+            if Task.isCancelled { return }
+            streamText += chunk
+            try? await Task.sleep(for: .milliseconds(22))
+        }
+        finalize(leaf: node.id)
+        NSLog("[demo] round %d finalized at %.2fs", round, Date().timeIntervalSince(t0))
+    }
+
+    /// 清掉演示轮次，回到空会话
+    private func resetForDemo() {
+        conversation.nodes.removeAll()
+        conversation.activeLeafID = nil
+        conversation.updatedAt = Date()
+        store.save(conversation)
+        streamText = ""
+        streamThinking = ""
+        streamTraces = []
+        streamCitations = []
+        streamingID = nil
+        lastStreamingID = nil
+        isStreaming = false
     }
 
     // MARK: - 流式处理
