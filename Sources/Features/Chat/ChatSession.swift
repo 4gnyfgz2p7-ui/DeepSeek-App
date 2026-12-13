@@ -108,19 +108,26 @@ final class ChatSession {
             guard let self else { return }
             // 节奏贴近真实网络：首 token 有延迟、增量以「肉眼可辨」的速度到达。
             // 之前 15~20ms/块会把整个流式过程压进一个渲染帧，等于没验证流式路径。
+            let t0 = Date()
+            NSLog("[demo] start thinking@%.2f", t0.timeIntervalSince1970)
             try? await Task.sleep(for: .milliseconds(900))
+            NSLog("[demo] first-chunk after %.2fs", Date().timeIntervalSince(t0))
             for chunk in DemoScript.thinkingChunks {
                 if Task.isCancelled { return }
                 self.streamThinking += chunk
                 try? await Task.sleep(for: .milliseconds(35))
             }
+            NSLog("[demo] thinking done at %.2fs (%d chunks)", Date().timeIntervalSince(t0), DemoScript.thinkingChunks.count)
             try? await Task.sleep(for: .milliseconds(500))
+            NSLog("[demo] answer start at %.2fs", Date().timeIntervalSince(t0))
             for chunk in DemoScript.answerChunks {
                 if Task.isCancelled { return }
                 self.streamText += chunk
                 try? await Task.sleep(for: .milliseconds(22))
             }
+            NSLog("[demo] answer done at %.2fs (%d chunks)", Date().timeIntervalSince(t0), DemoScript.answerChunks.count)
             self.finalize(leaf: node.id)
+            NSLog("[demo] finalized at %.2fs", Date().timeIntervalSince(t0))
         }
     }
 

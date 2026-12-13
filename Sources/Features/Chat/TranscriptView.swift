@@ -125,6 +125,7 @@ final class TranscriptBridge: NSObject, WKScriptMessageHandler, WKNavigationDele
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         isReady = true
+        NSLog("[bridge] ready at %.2f, flushing %d queued scripts", Date().timeIntervalSince1970, queued.count)
         let pending = queued
         queued.removeAll()
         for script in pending {

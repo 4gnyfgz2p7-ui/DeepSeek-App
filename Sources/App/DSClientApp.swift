@@ -46,6 +46,12 @@ struct RootView: View {
             SettingsView()
         }
         .onAppear {
+            NSLog(
+                "[app] boot build=%@ demo=%@ top=%@",
+                Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?",
+                ProcessInfo.processInfo.environment["DS_DEMO"] ?? "-",
+                ProcessInfo.processInfo.environment["DS_DEMO_TOP"] ?? "-"
+            )
             // 模拟器演示：环境变量驱动，跳过密钥要求，用本地剧本走一遍真实渲染
             if ProcessInfo.processInfo.environment["DS_DEMO"] == "1" {
                 guard !app.demoStarted else { return }
