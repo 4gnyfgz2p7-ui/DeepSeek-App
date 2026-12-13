@@ -79,6 +79,48 @@ final class ChatSession {
         task?.cancel()
     }
 
+    // MARK: - 演示回放（模拟器专用）
+
+    /// 与线上完全相同的观察属性与收尾路径，只有文本来源换成本地剧本。
+    /// 用于在没有 API Key 的模拟器里验证真实渲染，不是另做一套界面。
+    func runDemo() {
+        guard !isStreaming else { return }
+
+        let node = ChatNode(parentID: conversation.activeLeafID, role: .user, text: DemoScript.question)
+        conversation.nodes.append(node)
+        conversation.activeLeafID = node.id
+        conversation.updatedAt = Date()
+        store.save(conversation)
+
+        streamText = ""
+        streamThinking = ""
+        streamTraces = []
+        streamCitations = []
+        lastError = nil
+        pendingStopReason = "end_turn"
+        thinkingStartedAt = Date()
+        isStreaming = true
+        let turnID = UUID()
+        streamingID = turnID
+        lastStreamingID = turnID
+
+        task = Task { [weak self] in
+            guard let self else { return }
+            for chunk in DemoScript.thinkingChunks {
+                if Task.isCancelled { return }
+                self.streamThinking += chunk
+                try? await Task.sleep(nanoseconds: 20_000_000)
+            }
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            for chunk in DemoScript.answerChunks {
+                if Task.isCancelled { return }
+                self.streamText += chunk
+                try? await Task.sleep(nanoseconds: 15_000_000)
+            }
+            self.finalize(leaf: node.id)
+        }
+    }
+
     // MARK: - 流式处理
 
     private func runTurn(leaf: UUID) {

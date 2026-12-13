@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 @main
@@ -45,6 +46,14 @@ struct RootView: View {
             SettingsView()
         }
         .onAppear {
+            // 模拟器演示：环境变量驱动，跳过密钥要求，用本地剧本走一遍真实渲染
+            if ProcessInfo.processInfo.environment["DS_DEMO"] == "1" {
+                guard !app.demoStarted else { return }
+                app.demoStarted = true
+                if app.session == nil { app.newConversation() }
+                app.session?.runDemo()
+                return
+            }
             // 首次启动没有密钥时直接进入设置，避免落在首页后发送才发现缺 Key
             if app.apiKey.isEmpty {
                 app.showSettings = true

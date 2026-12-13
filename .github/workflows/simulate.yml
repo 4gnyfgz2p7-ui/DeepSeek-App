@@ -1,0 +1,114 @@
+name: simulate
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/simulate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Install XcodeGen
+        run: |
+          curl -sL -o /tmp/xcodegen.zip \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          sudo install -d /usr/local/bin /usr/local/share
+          sudo cp -R /tmp/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          if [ -d /tmp/xcodegen/share/xcodegen ]; then
+            sudo rm -rf /usr/local/share/xcodegen
+            sudo cp -R /tmp/xcodegen/share/xcodegen /usr/local/share/xcodegen
+          fi
+          sudo chmod +x /usr/local/bin/xcodegen
+          xcodegen --version
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build renderer
+        run: |
+          set -euo pipefail
+          cd web
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build for simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project DSClient.xcodeproj \
+            -scheme DSClient \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -30
+
+      - name: Boot simulator and install
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available \
+            | grep -E "iPhone" | head -1 \
+            | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1)
+          echo "device: $UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$UDID" -b
+          APP="build/Build/Products/Debug-iphonesimulator/DSClient.app"
+          ls -d "$APP"
+          xcrun simctl install "$UDID" "$APP"
+
+      - name: Run app and capture
+        run: |
+          set -uo pipefail
+          UDID="${{ env.UDID }}"
+          mkdir -p shots
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots/demo.mp4 > /tmp/rec.log 2>&1 &
+          REC=$!
+          sleep 2
+          SIMCTL_CHILD_DS_DEMO=1 xcrun simctl launch --terminate-running-process "$UDID" link.aitimes.dsclient
+          for i in 1 2 3 4 5 6; do
+            sleep 2
+            xcrun simctl io "$UDID" screenshot "shots/shot-$i.png" || true
+          done
+          sleep 1
+          kill -INT "$REC" 2>/dev/null || true
+          wait "$REC" 2>/dev/null || true
+          cat /tmp/rec.log || true
+          ls -lh shots
+
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          set -uo pipefail
+          UDID="${{ env.UDID }}"
+          xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "DSClient"' --style compact > shots/app.log 2>&1 || true
+          tail -40 shots/app.log || true
+
+      - name: Upload captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-captures
+          path: shots
+          retention-days: 14

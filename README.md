@@ -125,6 +125,8 @@ cd DSClient && xcodegen generate --spec project.yml && open DSClient.xcodeproj
 | iLoader 提示「已达证书数量上限，将撤销现有证书」 | 点继续。旧证书已废，撤销无额外损失；不撤销装不了新的 |
 | iLoader 登录阶段失败（auth / anisette / `-80045` / `503`） | 先看版本：**当前最新是 2.4.2（2026-11-20）**，低于它先升级。苹果在 2026-10-12 改了账号验证接口，旧版工具在登录这一步就死，与账号无关。Anisette 保持默认，双重认证必须走「受信任设备批准」，短信码通道当前是坏的 |
 | **`-22410`（Auth error）** | 见下方「`-22410` 的固定处理」。**换 Anisette 服务器无效**，不必在这上面花时间 |
+| **`Failed to complete SMS 2FA` / `SMS 2FA request failed with http status 403`（2.4.2）** | 留在 2.4.2。登录走到验证码界面时点「发送到设备 / Send to devices」，改走受信任设备推送，绕开被 Apple 拒绝的短信接口 |
+| **降级 2.4.1 后报 `503 Service Temporarily Unavailable`（GsService2）** | 2.4.1 的 client info 覆盖已被 Apple 封堵，卡在登录第一跳，比 2.4.2 更早失败。**不要降级**，退回 2.4.2。截至 11-25 上游零提交、无修复版 |
 | 越试越难进，报 `429` / `503` | 苹果限流。停 30 分钟以上再试，别对着同一个账号连续点 |
 | 不确定是账号问题还是工具问题 | 浏览器登录 account.apple.com：能正常登说明账号没锁，问题在工具/Anisette；要求解锁或改密才是账号侧 |
 | App 提示「不受信任的开发者」 | 设置 → VPN与设备管理 → 信任 Apple ID 证书 |

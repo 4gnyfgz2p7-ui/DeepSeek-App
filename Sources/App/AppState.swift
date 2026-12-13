@@ -11,6 +11,8 @@ final class AppState {
     var session: ChatSession?
     var showSidebar = false
     var showSettings = false
+    /// 演示回放只启动一次，避免 onAppear 重入时重复插入提问
+    var demoStarted = false
 
     /// 整个 App 共用一块 WKWebView：切换会话时重置内容，避免每条消息一个 webview 把内存撑爆
     let transcript = TranscriptBridge()
