@@ -33,10 +33,15 @@ final class GestureTourTests: XCTestCase {
     }
 
     func testGestureTour() throws {
-        // 静态种子：内容一次性铺好，App 能很快进入 idle，XCTest 的 launch 才不会超时。
-        // 流式回放另由 simulate 工作流验证。
-        app.launchEnvironment["DS_DEMO_SEED"] = "1"
-        app.launch()
+        // 不再让 XCTest 负责冷启动：WebKit 三个辅助进程在 CI 的模拟器里各要 6~7 秒，
+        // 加上 Markdown 渲染会超过 XCTest 等待静止状态的上限（实测约 24 秒），
+        // 表现为 app is not running。工作流已用 simctl 预启动并铺好内容，这里只做 activate。
+        app.activate()
+        if app.state != .runningForeground {
+            issues.append("activate 后 App 不在前台，state=\(app.state.rawValue)，回退为 launch")
+            app.launchEnvironment["DS_DEMO_SEED"] = "1"
+            app.launch()
+        }
 
         guard waitForThinkingHeader() else {
             shot("00-no-content")

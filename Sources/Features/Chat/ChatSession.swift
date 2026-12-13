@@ -86,9 +86,9 @@ final class ChatSession {
     /// XCTest 的 launch 等不到 idle，会直接报 app is not running。
     func seedDemo() {
         guard conversation.nodes.isEmpty else { return }
-        let user = ChatNode(parentID: nil, role: .user, text: DemoScript.question)
-        var assistant = ChatNode(parentID: user.id, role: .assistant, text: DemoScript.answer)
-        assistant.thinking = DemoScript.thinking
+        let user = ChatNode(parentID: nil, role: .user, text: DemoScript.gestureQuestion)
+        var assistant = ChatNode(parentID: user.id, role: .assistant, text: DemoScript.gestureAnswer)
+        assistant.thinking = DemoScript.gestureThinking
         assistant.thinkingSeconds = 12
         conversation.nodes = [user, assistant]
         conversation.activeLeafID = assistant.id

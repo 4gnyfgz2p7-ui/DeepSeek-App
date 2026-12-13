@@ -47,6 +47,36 @@ enum DemoScript {
     static var thinkingChunks: [String] { chunks(thinking, size: 3) }
     static var answerChunks: [String] { chunks(answer, size: 2) }
 
+    // MARK: - 手势测试用的轻量种子
+
+    /// UI 测试只需要「有内容、布局稳定」，不需要公式与代码高亮。
+    /// 这一段刻意避开 $…$ 与代码围栏：KaTeX 与 Prism 在模拟器里会把渲染时间拉到秒级，
+    /// 而 XCTest 等待 App 进入静止状态有上限（实测约 24 秒），重渲染会直接超时。
+    static let gestureQuestion = "这张表里的判别式结论怎么读？"
+
+    static let gestureThinking = """
+    先看表格三行分别对应 Δ 的三种情况。
+    再看结论列，最后一列是验算，和前两列要能对上。
+    """
+
+    static let gestureAnswer = #"""
+    表格按判别式的符号分了三种情况，从左到右依次是条件、结论与验算。
+
+    | 条件 | 结论 | 验算 |
+    |---|---|---|
+    | 大于零 | 两个不等实根 | 结果不相等 |
+    | 等于零 | 重根 | 两行合并 |
+    | 小于零 | 无实根 | 不用继续 |
+
+    读这张表的关键是**先判后算**：
+
+    - 先把系数代入判别式
+    - 再按符号选分支
+    - 最后才展开求根公式
+
+    表格本身可以横向滑动，窄屏下不会挤压文字。
+    """#
+
     static func chunks(_ text: String, size: Int) -> [String] {
         guard size > 0 else { return [text] }
         var result: [String] = []
