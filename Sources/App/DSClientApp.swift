@@ -57,12 +57,19 @@ struct RootView: View {
                 guard !app.demoStarted else { return }
                 app.demoStarted = true
                 if app.session == nil { app.newConversation() }
-                app.session?.runDemo()
-                // 验证用开关：DS_DEMO_TOP=1 时在收尾后把正文滚回顶部，
-                // 用来确认已收起的思考框与首段内容确实渲染在列表顶部
-                if ProcessInfo.processInfo.environment["DS_DEMO_TOP"] == "1" {
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .seconds(11))
+                // 必须等渲染器就绪再开始：模拟器上 WKWebView 冷启动实测要 20 秒以上，
+                // 提前开始会让全部增量堆在队列里，就绪那一刻一次性补发，屏幕直接跳到终态。
+                Task { @MainActor in
+                    let deadline = Date().addingTimeInterval(90)
+                    while !app.transcript.isReady, Date() < deadline {
+                        try? await Task.sleep(for: .milliseconds(120))
+                    }
+                    try? await Task.sleep(for: .milliseconds(400))
+                    app.session?.runDemo()
+                    // 验证用开关：DS_DEMO_TOP=1 时等回放收尾后把正文滚回顶部，
+                    // 用来确认已收起的思考框与首段内容确实渲染在列表顶部
+                    if ProcessInfo.processInfo.environment["DS_DEMO_TOP"] == "1" {
+                        try? await Task.sleep(for: .seconds(12))
                         app.transcript.scrollToTop()
                     }
                 }

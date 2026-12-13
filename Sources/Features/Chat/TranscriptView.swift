@@ -107,10 +107,32 @@ final class TranscriptBridge: NSObject, WKScriptMessageHandler, WKNavigationDele
 
     private func run(_ script: String) {
         guard isReady else {
-            queued.append(script)
+            enqueue(script)
             return
         }
         webView.evaluateJavaScript(script, completionHandler: nil)
+    }
+
+    /// 未就绪时缓冲；同一条消息的 setText / setThinking 只保留最后一次。
+    /// 否则渲染器加载慢的时候队列会堆到几百条，就绪瞬间连发，反而更卡。
+    private func enqueue(_ script: String) {
+        for prefix in ["DS.setText(", "DS.setThinking("] where script.hasPrefix(prefix) {
+            if let index = queued.lastIndex(where: { $0.hasPrefix(prefix) && sameFirstArgument($0, script) }) {
+                queued[index] = script
+                return
+            }
+        }
+        queued.append(script)
+    }
+
+    /// 粗略比较第一个实参（消息 id）是否相同，足够区分不同消息
+    private func sameFirstArgument(_ lhs: String, _ rhs: String) -> Bool {
+        let left = lhs.prefix(80)
+        let right = rhs.prefix(80)
+        guard let leftID = left.split(separator: ",").first,
+              let rightID = right.split(separator: ",").first
+        else { return false }
+        return leftID == rightID
     }
 
     /// 安全地把 Swift 字符串变成 JS 字符串字面量
