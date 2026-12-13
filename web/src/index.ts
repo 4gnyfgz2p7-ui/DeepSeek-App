@@ -34,6 +34,18 @@ function find(id: string): Msg | undefined {
   return messagesById.get(id)
 }
 
+// 增量可能早于 addMessage 到达（例如快节奏回放里状态被合并成一帧），
+// 之前直接 return 会让正文静默丢失。这里就地补建，随后的 reset 会整体覆盖。
+function ensureMessage(id: string): Msg {
+  const existing = find(id)
+  if (existing) return existing
+  const created: Msg = { id, role: 'assistant', text: '', streaming: true }
+  state.messages.push(created)
+  messagesById.set(id, created)
+  render()
+  return created
+}
+
 function actionsHtml(m: Msg): string {
   return [
     '<div class="actions">',
@@ -184,22 +196,19 @@ const DS = {
   },
 
   setText(id: string, text: string) {
-    const message = find(id)
-    if (!message) return
+    const message = ensureMessage(id)
     message.text = text
     schedule()
   },
 
   appendText(id: string, chunk: string) {
-    const message = find(id)
-    if (!message) return
+    const message = ensureMessage(id)
     message.text += chunk
     schedule()
   },
 
   setThinking(id: string, text: string) {
-    const message = find(id)
-    if (!message) return
+    const message = ensureMessage(id)
     message.thinking = text
     schedule()
   },

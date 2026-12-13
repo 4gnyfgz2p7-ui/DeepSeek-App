@@ -17,7 +17,9 @@ final class TranscriptBridge: NSObject, WKScriptMessageHandler, WKNavigationDele
     var onCopy: ((String) -> Void)?
     var onRegenerate: (() -> Void)?
 
-    private var isReady = false
+    /// 网页视图是否已就绪。UI 靠它决定是否显示原生占位，
+    /// 否则从启动到首次加载完成这段（实测约 2.5 秒）对话区是纯空白。
+    private(set) var isReady = false
     private var queued: [String] = []
 
     override init() {
@@ -94,6 +96,11 @@ final class TranscriptBridge: NSObject, WKScriptMessageHandler, WKNavigationDele
     /// 本轮没有任何产出就结束时，清掉占位消息，避免一直显示三个点
     func removeStreamingMessage(id: String) {
         run("DS.removeMessage(\(quote(id)))")
+    }
+
+    /// 仅用于验证与调试：把正文滚回顶部，便于确认思考框与首段内容的位置
+    func scrollToTop() {
+        run("window.scrollTo({ top: 0, behavior: 'auto' })")
     }
 
     // MARK: - 内部

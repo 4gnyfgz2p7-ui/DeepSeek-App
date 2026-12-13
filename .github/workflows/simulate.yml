@@ -86,9 +86,12 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots/demo.mp4 > /tmp/rec.log 2>&1 &
           REC=$!
           sleep 2
-          SIMCTL_CHILD_DS_DEMO=1 xcrun simctl launch --terminate-running-process "$UDID" link.aitimes.dsclient
-          for i in 1 2 3 4 5 6; do
-            sleep 2
+          SIMCTL_CHILD_DS_DEMO=1 SIMCTL_CHILD_DS_DEMO_TOP=1 \
+            xcrun simctl launch --terminate-running-process "$UDID" link.aitimes.dsclient
+          # 回放按真实节奏（思考约 2.3s + 正文约 6.5s），因此按 1.5 秒间隔取样，
+          # 才能同时覆盖：占位态 → 思考中 → 正文流式 → 收尾折叠 → 滚回顶部
+          for i in $(seq 1 11); do
+            sleep 1.5
             xcrun simctl io "$UDID" screenshot "shots/shot-$i.png" || true
           done
           sleep 1

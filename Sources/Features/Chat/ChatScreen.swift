@@ -19,11 +19,17 @@ struct ChatScreen: View {
                 onNew: { app.newConversation() }
             )
 
-            if session.isEmpty {
-                EmptyState()
-            } else {
+            // 网页视图常驻层级，而不是等非空才挂载：
+            // WKWebView 从创建到能绘制需要约 2.5 秒，按需挂载会让首条消息落地时对话区一片空白。
+            ZStack {
                 TranscriptView(bridge: bridge)
                     .background(Theme.background)
+
+                if !bridge.isReady {
+                    TranscriptPending()
+                } else if session.isEmpty {
+                    EmptyState()
+                }
             }
 
             if let error = session.lastError {
@@ -109,8 +115,40 @@ struct TopBar: View {
     }
 }
 
-struct EmptyState: View {
+/// 网页渲染器就绪前的原生占位：三个呼吸点，避免冷启动时对话区纯灰一块
+struct TranscriptPending: View {
+    @State private var phase = 0.0
+
     var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 6) {
+                ForEach(0..<3) { index in
+                    Circle()
+                        .fill(Theme.secondaryText)
+                        .frame(width: 7, height: 7)
+                        .opacity(opacity(for: index))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.top, 24)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
+                phase = 1
+            }
+        }
+    }
+
+    private func opacity(for index: Int) -> Double {
+        // 用相位错开三个点，形成呼吸感
+        let shifted = (phase + Double(index) * 0.33).truncatingRemainder(dividingBy: 1)
+        return 0.25 + 0.6 * abs(0.5 - shifted)
+    }
+}
+
+struct EmptyState: View {    var body: some View {
         VStack(spacing: 16) {
             Spacer()
             Image(systemName: "fish.fill")

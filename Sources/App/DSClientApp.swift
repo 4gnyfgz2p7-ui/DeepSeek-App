@@ -52,6 +52,14 @@ struct RootView: View {
                 app.demoStarted = true
                 if app.session == nil { app.newConversation() }
                 app.session?.runDemo()
+                // 验证用开关：DS_DEMO_TOP=1 时在收尾后把正文滚回顶部，
+                // 用来确认已收起的思考框与首段内容确实渲染在列表顶部
+                if ProcessInfo.processInfo.environment["DS_DEMO_TOP"] == "1" {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(11))
+                        app.transcript.scrollToTop()
+                    }
+                }
                 return
             }
             // 首次启动没有密钥时直接进入设置，避免落在首页后发送才发现缺 Key

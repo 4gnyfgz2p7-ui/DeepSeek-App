@@ -106,16 +106,19 @@ final class ChatSession {
 
         task = Task { [weak self] in
             guard let self else { return }
+            // 节奏贴近真实网络：首 token 有延迟、增量以「肉眼可辨」的速度到达。
+            // 之前 15~20ms/块会把整个流式过程压进一个渲染帧，等于没验证流式路径。
+            try? await Task.sleep(for: .milliseconds(900))
             for chunk in DemoScript.thinkingChunks {
                 if Task.isCancelled { return }
                 self.streamThinking += chunk
-                try? await Task.sleep(nanoseconds: 20_000_000)
+                try? await Task.sleep(for: .milliseconds(35))
             }
-            try? await Task.sleep(nanoseconds: 400_000_000)
+            try? await Task.sleep(for: .milliseconds(500))
             for chunk in DemoScript.answerChunks {
                 if Task.isCancelled { return }
                 self.streamText += chunk
-                try? await Task.sleep(nanoseconds: 15_000_000)
+                try? await Task.sleep(for: .milliseconds(22))
             }
             self.finalize(leaf: node.id)
         }
