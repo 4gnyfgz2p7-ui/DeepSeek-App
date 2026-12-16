@@ -40,6 +40,9 @@ final class TranscriptBridge: NSObject, WKScriptMessageHandler, WKNavigationDele
         webView.scrollView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.keyboardDismissMode = .interactive
+        // 关掉「延迟触摸」：网页内的按钮（思考框、复制）立即响应，不必等滚动识别；
+        // 同时避开 UIKit 在延迟派发路径上的手势识别器记账问题（合成快速触摸会触发越界崩溃）
+        webView.scrollView.delaysContentTouches = false
         webView.allowsBackForwardNavigationGestures = false
 
         load()
