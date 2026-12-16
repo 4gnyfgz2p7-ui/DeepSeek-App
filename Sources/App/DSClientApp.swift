@@ -82,7 +82,10 @@ struct RootView: View {
             }
             // 离线演示：发送走本地剧本，不需要密钥，也不要弹设置页
             // （否则 UI 测试的点击与输入会落到设置页上）
-            if DemoMode.offline { return }
+            if DemoMode.offline {
+                if app.session == nil { app.newConversation() }
+                return
+            }
             // 首次启动没有密钥时直接进入设置，避免落在首页后发送才发现缺 Key
             if app.apiKey.isEmpty {
                 app.showSettings = true
