@@ -50,16 +50,26 @@ final class GestureTourTests: XCTestCase {
         field.tap()
         pause(1.2)
         shot("00a-keyboard-up")
-        field.typeText("测试手势")
-        pause(0.6)
+        // 用 ASCII 键入：中文走输入法候选，模拟器里 typeText 可能不落字
+        field.typeText("gesture test")
+        pause(0.8)
         shot("00b-typed")
 
         let send = app.buttons.matching(identifier: "composer.send").firstMatch
-        if send.exists && send.isHittable {
-            send.tap()
-        } else {
-            issues.append("发送按钮不可点")
-            center(dx: 0.92, dy: 0.92).tap()
+        var tapped = false
+        for _ in 0..<12 {
+            if send.exists && send.isHittable {
+                send.tap()
+                tapped = true
+                break
+            }
+            pause(0.5)
+        }
+        if !tapped {
+            issues.append("发送按钮不可点（输入可能没进输入框）")
+            shot("00b2-no-send-button")
+            // 键盘弹起时输入区上移，发送钮大约在屏幕 58% 高度、右侧 90% 处
+            center(dx: 0.9, dy: 0.58).tap()
         }
         pause(2.0)
         shot("00c-sent")
