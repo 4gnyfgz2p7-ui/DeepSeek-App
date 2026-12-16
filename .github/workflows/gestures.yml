@@ -67,7 +67,7 @@ jobs:
             -scheme DSClient \
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath build \
-            CODE_SIGN_IDENTITY="-" | tail -25
+            CODE_SIGN_IDENTITY="-" 2>&1 | tee /tmp/build-for-testing.log | tail -25
 
       - name: Sanity check manual launch
         run: |
@@ -105,12 +105,16 @@ jobs:
             -destination "platform=iOS Simulator,id=$UDID" \
             -derivedDataPath build \
             -resultBundlePath build/gestures.xcresult \
-            CODE_SIGN_IDENTITY="-" | tail -80
+            CODE_SIGN_IDENTITY="-" 2>&1 | tee /tmp/gesture-test.log | tail -80
 
       - name: Dump crash diagnostics
         if: failure()
         run: |
           set +e
+          echo "=== 构建错误行 ==="
+          grep -aE "error:" /tmp/build-for-testing.log 2>/dev/null | head -20 || true
+          echo "=== 测试错误行 ==="
+          grep -aE "error:|failed \(" /tmp/gesture-test.log 2>/dev/null | head -30 || true
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/DSClient*.ips 2>/dev/null | head -2); do
             echo "--- $f ---"
             head -c 20000 "$f"

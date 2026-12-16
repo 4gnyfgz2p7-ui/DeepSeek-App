@@ -64,6 +64,13 @@ final class GestureTourTests: XCTestCase {
         pause(2.0)
         shot("00c-sent")
 
+        // 发送后键盘通常仍在：下滑让交互式收起生效，后续手势在完整视口下进行
+        if app.keyboards.firstMatch.exists {
+            app.swipeDown()
+            pause(1.0)
+            shot("00e-after-keyboard-dismiss")
+        }
+
         guard waitForThinkingHeader(timeout: 90) else {
             shot("00d-no-content")
             XCTFail("发送后未出现思考框：" + issues.joined(separator: " / "))
@@ -147,17 +154,19 @@ final class GestureTourTests: XCTestCase {
             issues.append("输入区＋按钮找不到")
         }
 
-        // 9. 键盘：点输入框弹起，上滑收起（keyboardDismissMode = .interactive）
-        let field = app.textFields.firstMatch
-        if field.waitForExistence(timeout: 5) {
-            field.tap()
-            pause(1.4)
-            shot("11-keyboard-up")
-            app.swipeUp()
+        // 9. 键盘：再点输入框弹起，下滑交互式收起（keyboardDismissMode = .interactive）
+        field.tap()
+        pause(1.4)
+        shot("11-keyboard-up")
+        if app.keyboards.firstMatch.exists {
+            app.swipeDown()
             pause(1.0)
             shot("12-keyboard-dismissed")
+            if app.keyboards.firstMatch.exists {
+                issues.append("下滑后键盘仍未收起（交互式收起未生效）")
+            }
         } else {
-            issues.append("输入框在可访问性树中找不到")
+            issues.append("点输入框后键盘未弹起")
         }
 
         // 10. 侧栏：汉堡打开，点遮罩关闭
