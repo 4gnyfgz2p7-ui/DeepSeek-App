@@ -18,3 +18,4 @@ _local/
 .token.captured
 tools/capture_server.py
 _sim/
+_gshots/
