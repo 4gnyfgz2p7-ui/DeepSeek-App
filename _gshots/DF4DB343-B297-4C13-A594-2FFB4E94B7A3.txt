@@ -1,0 +1,5 @@
+Query chain:
+ →Find: Target Application 'link.aitimes.dsclient'
+  ↪︎Find: Descendants matching type Any
+    ↪︎Find: Elements matching predicate 'label == "思考过程" OR identifier == "思考过程"'
+      ↪︎Find: First Match
