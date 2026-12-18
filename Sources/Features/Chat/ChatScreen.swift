@@ -219,7 +219,8 @@ enum Brand {
     @ViewBuilder
     static var whale: some View {
         if let url = Bundle.main.url(forResource: "whale", withExtension: "png", subdirectory: "brand"),
-           let image = UIImage(contentsOfFile: url.path, scale: 3) {
+           let data = try? Data(contentsOf: url),
+           let image = UIImage(data: data, scale: 3) {
             Image(uiImage: image)
         } else {
             Image(systemName: "fish.fill")
