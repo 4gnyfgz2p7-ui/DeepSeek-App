@@ -80,6 +80,12 @@ struct RootView: View {
                         try? await Task.sleep(for: .milliseconds(120))
                     }
                     try? await Task.sleep(for: .milliseconds(400))
+                    // 回放延后：CI 的录屏与截图要等就绪才开始取样，
+                    // 不延后的话整段回放会落在取样窗口之外，只剩终态
+                    let delay = Double(ProcessInfo.processInfo.environment["DS_DEMO_DELAY"] ?? "") ?? 0
+                    if delay > 0 {
+                        try? await Task.sleep(for: .seconds(delay))
+                    }
                     // 循环回放：CI 的录屏与截图窗口相对启动有二十秒级抖动，
                     // 单次回放会整段落在窗口之外，循环后任意时刻都能抓到流式中段
                     let loops = Int(ProcessInfo.processInfo.environment["DS_DEMO_LOOPS"] ?? "") ?? 4

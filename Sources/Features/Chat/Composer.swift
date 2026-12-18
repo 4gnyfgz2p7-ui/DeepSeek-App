@@ -89,11 +89,15 @@ struct Composer: View {
             }
             .buttonStyle(.plain)
         } else if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            MicButton(voice: voice) { cancelled in
-                guard !cancelled else { return }
-                // 端侧语音识别还没接：先明确告诉用户，而不是假装发出了一条消息
-                self.show(hint: "语音识别将在后续阶段接入")
-            }
+            MicButton(
+                voice: voice,
+                onBegin: { focused.wrappedValue = false },
+                onFinish: { cancelled in
+                    guard !cancelled else { return }
+                    // 端侧语音识别还没接：先明确告诉用户，而不是假装发出了一条消息
+                    self.show(hint: "语音识别将在后续阶段接入")
+                }
+            )
         } else {
             Button(action: onSend) {
                 Image(systemName: "arrow.up")

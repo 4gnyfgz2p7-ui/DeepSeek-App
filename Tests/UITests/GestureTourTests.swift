@@ -221,10 +221,14 @@ final class GestureTourTests: XCTestCase {
         return ready
     }
 
-    /// 思考区标题：官方组件不带无障碍标签，按文案定位（「正在思考」/「已思考（用时 N 秒）」）
+    /// 思考区标题：官方组件不带无障碍标签，按文案定位。
+    /// 必须用「已思考 / 正在思考」开头，否则会先命中输入区的「深度思考」胶囊。
     private func thinkingTitle() -> XCUIElement {
         app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "思考"))
+            .matching(NSPredicate(
+                format: "label BEGINSWITH %@ OR label BEGINSWITH %@",
+                "已思考", "正在思考"
+            ))
             .firstMatch
     }
 

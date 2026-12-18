@@ -87,6 +87,7 @@ jobs:
           REC=$!
           sleep 2
           SIMCTL_CHILD_DS_DEMO=1 SIMCTL_CHILD_DS_DEMO_LOOPS=1 \
+          SIMCTL_CHILD_DS_DEMO_DELAY=18 \
           SIMCTL_CHILD_DS_DEMO_USAGE=1 SIMCTL_CHILD_DS_DEMO_USAGE_CLOSE=1 \
             xcrun simctl launch --terminate-running-process "$UDID" link.aitimes.dsclient
           # 时间线（相对回放开始）：思考约 2.3s → 正文流式约 6.5s → 收尾 → +13s 弹出用量面板 → +17s 收起。

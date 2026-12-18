@@ -88,7 +88,10 @@ export const ThinkingArea = memo(function ThinkingArea({
 
   return (
     <div className={styles.area}>
-      <div className={styles.title} onClick={() => setOpen((value) => !value)}>
+      <div
+        className={clsx(styles.title, 'ds-think-title')}
+        onClick={() => setOpen((value) => !value)}
+      >
         <span className={clsx(styles.titleText, titleActive && styles.shimmer)}>{title}</span>
         <span className={clsx('ds-think-chevron', open && 'is-open')}>
           <IconChevronDownOutline14 />

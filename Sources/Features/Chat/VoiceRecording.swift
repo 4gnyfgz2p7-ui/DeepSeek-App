@@ -166,6 +166,8 @@ struct VoiceWaveform: View {
 /// 语音钮：按住开始录音，上滑进入取消区，松手结束
 struct MicButton: View {
     var voice: VoiceSession
+    /// 开始录音前先收起键盘：辉光要盖住屏幕底部 45%，键盘不能留在里面
+    var onBegin: () -> Void
     var onFinish: (Bool) -> Void
 
     @State private var pressTask: Task<Void, Never>?
@@ -187,6 +189,7 @@ struct MicButton: View {
                             pressTask = Task { @MainActor in
                                 try? await Task.sleep(for: .milliseconds(220))
                                 guard !Task.isCancelled else { return }
+                                onBegin()
                                 voice.begin()
                             }
                         }
