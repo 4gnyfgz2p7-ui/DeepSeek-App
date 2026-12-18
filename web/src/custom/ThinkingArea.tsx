@@ -56,8 +56,13 @@ export const ThinkingArea = memo(function ThinkingArea({
   }, [hasResponse])
 
   const lastBlock = steps.at(-1)?.blocks.at(-1)
+  // 只有「思考还在进行、正文还没开始」时才是固定高度的滚动窗口；
+  // 正文一旦开始，展开就要放出完整过程，不能再当成窗口
   const thinking =
-    streaming && lastBlock?.startedAt !== undefined && lastBlock.endedAt === undefined
+    streaming &&
+    !hasResponse &&
+    lastBlock?.startedAt !== undefined &&
+    lastBlock.endedAt === undefined
   const content = steps.flatMap((step) => step.blocks.map((block) => block.thinking)).join('')
   const title = getAreaTitle(view, streaming, Date.now(), hasResponse)
 

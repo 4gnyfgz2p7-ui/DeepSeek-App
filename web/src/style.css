@@ -2,6 +2,12 @@
    官方 global.css 面向整页应用（内部滚动容器），这里改为文档滚动，
    其余样式一律交给官方 theme.css / markdown.css / 模块样式。 */
 
+/* App 背景是纯黑：网页层整体透明，由原生背景透出来。
+   官方 theme 的 --dsw-alias-bg-base 是 rgb(21,21,23)，直接用会让对话区发灰。 */
+:root {
+  --app-bg: #000000;
+}
+
 html,
 body,
 #root {
@@ -11,7 +17,7 @@ body,
 }
 
 body {
-  background-color: var(--dsw-alias-bg-base);
+  background-color: transparent;
 }
 
 /* 正文左缘 26pt、右侧留 22pt：与 App 端截图实测一致（正文左缘 25.7pt，操作行右侧图标中心距边 36pt） */
@@ -29,7 +35,7 @@ body {
   left: 0;
   right: 0;
   height: 28px;
-  background: linear-gradient(to bottom, var(--dsw-alias-bg-base) 0%, transparent 100%);
+  background: linear-gradient(to bottom, var(--app-bg) 0%, transparent 100%);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s var(--ds-ease-in-out);
