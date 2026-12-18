@@ -8,47 +8,74 @@ struct ChatScreen: View {
 
     @State private var draft = ""
     @FocusState private var focused: Bool
+    @State private var voice = VoiceSession()
 
     private var bridge: TranscriptBridge { app.transcript }
 
     var body: some View {
-        VStack(spacing: 0) {
-            TopBar(
-                title: session.conversation.title,
-                isEmpty: session.isEmpty,
-                onMenu: { app.showSidebar = true },
-                onNew: { app.newConversation() }
-            )
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                TopBar(
+                    title: session.conversation.title,
+                    isEmpty: session.isEmpty,
+                    onMenu: { app.showSidebar = true },
+                    onNew: { app.newConversation() }
+                )
 
-            // 网页视图常驻层级，而不是等非空才挂载：
-            // WKWebView 从创建到能绘制需要约 2.5 秒，按需挂载会让首条消息落地时对话区一片空白。
-            ZStack {
-                TranscriptView(bridge: bridge)
-                    .background(Theme.background)
+                // 网页视图常驻层级，而不是等非空才挂载：
+                // WKWebView 从创建到能绘制需要约 2.5 秒，按需挂载会让首条消息落地时对话区一片空白。
+                ZStack {
+                    TranscriptView(bridge: bridge)
+                        .background(Theme.background)
 
-                if !bridge.isReady {
-                    TranscriptPending()
-                } else if session.isEmpty {
-                    EmptyState()
+                    if !bridge.isReady {
+                        TranscriptPending()
+                    } else if session.isEmpty {
+                        EmptyState()
+                    }
                 }
+
+                if let error = session.lastError {
+                    ErrorBar(message: error) {
+                        session.lastError = nil
+                        session.regenerate()
+                    }
+                }
+
+                Composer(
+                    text: $draft,
+                    session: session,
+                    settings: app.settings,
+                    focused: $focused,
+                    voice: voice,
+                    onSend: send
+                )
             }
 
-            if let error = session.lastError {
-                ErrorBar(message: error) {
-                    session.lastError = nil
-                    session.regenerate()
-                }
+            // 长按语音：辉光盖住屏幕底部 45%，输入区整体让位
+            if voice.isVisible {
+                VoiceOverlay(voice: voice)
             }
-
-            Composer(
-                text: $draft,
-                session: session,
-                settings: app.settings,
-                focused: $focused,
-                onSend: send
-            )
         }
         .background(Theme.background.ignoresSafeArea())
+        .task {
+            // 验证用：模拟器自动进入长按语音态，让连续截图能覆盖辉光与取消态。
+            // 真实手势路径由 UI 测试的长按覆盖。
+            if ProcessInfo.processInfo.environment["DS_VOICE_DEMO"] == "1" {
+                let delay = Double(ProcessInfo.processInfo.environment["DS_VOICE_DELAY"] ?? "") ?? 6
+                try? await Task.sleep(for: .seconds(delay))
+                voice.begin()
+                if ProcessInfo.processInfo.environment["DS_VOICE_CANCEL"] == "1" {
+                    try? await Task.sleep(for: .seconds(8))
+                    voice.willCancel = true
+                    try? await Task.sleep(for: .seconds(8))
+                    voice.end(cancelled: true)
+                } else {
+                    try? await Task.sleep(for: .seconds(12))
+                    voice.end(cancelled: false)
+                }
+            }
+        }
         .task {
             // 富文本复制：同时写入纯文本与 HTML，粘贴到备忘录、微信、Word 都保留格式
             bridge.onCopy = { text, html in

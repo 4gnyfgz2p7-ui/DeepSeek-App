@@ -1,0 +1,35 @@
+/* 思考框：官方 App 实测形态（固定 5 行、贴底滚动、上下渐隐、标题无图标、只有竖线） */
+
+/* 流式时固定高度：5 行 × 24px 行高（--dsw-font-markdown-small），结束后展开显示完整过程 */
+.ds-think-box {
+  max-height: 120px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.ds-think-box::-webkit-scrollbar {
+  display: none;
+}
+
+.ds-think-box:not(.is-streaming) {
+  max-height: none;
+  overflow: visible;
+}
+
+/* 左侧竖线贯穿整个正文：官方组件的 top/height 是给时间线用的，这里按 App 实测覆盖 */
+.ds-think-content::after {
+  top: 0 !important;
+  height: 100% !important;
+}
+
+/* 箭头：展开时朝下，折叠时朝右，0.3 秒旋转过渡 */
+.ds-think-chevron {
+  display: flex;
+  transform: rotate(-90deg);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ds-think-chevron.is-open {
+  transform: rotate(0deg);
+}

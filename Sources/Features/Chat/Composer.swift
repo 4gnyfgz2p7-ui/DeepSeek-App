@@ -5,6 +5,7 @@ struct Composer: View {
     var session: ChatSession
     @Bindable var settings: AppSettings
     var focused: FocusState<Bool>.Binding
+    var voice: VoiceSession
     var onSend: () -> Void
 
     @State private var hint: String?
@@ -26,6 +27,7 @@ struct Composer: View {
             Text("回答由 AI 生成，仅供参考")
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.tertiaryText.opacity(0.75))
+                .opacity(voice.isVisible ? 0 : 1)
         }
         .padding(.horizontal, 12)
         .padding(.top, 8)
@@ -35,7 +37,7 @@ struct Composer: View {
     /// 输入区是一整张玻璃卡片：正文行与工具行同卡，和参考界面的结构一致
     private var glassCard: some View {
         VStack(spacing: 9) {
-            TextField("按住说话", text: $text, axis: .vertical)
+            TextField("发消息", text: $text, axis: .vertical)
                 .focused(focused)
                 .lineLimit(1...6)
                 .font(.system(size: 17))
@@ -55,12 +57,8 @@ struct Composer: View {
                 }
                 .accessibilityIdentifier("composer.plus")
 
-                CircleIconButton(systemName: focused.wrappedValue ? "mic" : "keyboard") {
-                    if focused.wrappedValue {
-                        show(hint: "按住说话将在语音阶段接入")
-                    } else {
-                        focused.wrappedValue = true
-                    }
+                CircleIconButton(systemName: "keyboard") {
+                    focused.wrappedValue.toggle()
                 }
 
                 primaryButton
@@ -70,6 +68,8 @@ struct Composer: View {
         .padding(.top, 11)
         .padding(.bottom, 10)
         .liquidGlass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        // 录音期间整片辉光盖住输入区：卡片与免责声明都隐藏
+        .opacity(voice.isVisible ? 0 : 1)
         .animation(.snappy(duration: 0.22), value: session.isStreaming)
         .animation(.snappy(duration: 0.22), value: text.isEmpty)
     }
@@ -77,21 +77,23 @@ struct Composer: View {
     /// 空输入时是蓝色语音钮，有内容时变发送，流式时统一显示停止
     @ViewBuilder
     private var primaryButton: some View {
-        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || session.isStreaming {
+        if session.isStreaming {
             Button {
-                if session.isStreaming {
-                    session.stop()
-                } else {
-                    show(hint: "按住说话将在语音阶段接入")
-                }
+                session.stop()
             } label: {
-                Image(systemName: session.isStreaming ? "stop.fill" : "waveform")
+                Image(systemName: "stop.fill")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Color.white)
                     .frame(width: 34, height: 34)
                     .background(Circle().fill(Theme.accent))
             }
             .buttonStyle(.plain)
+        } else if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            MicButton(voice: voice) { cancelled in
+                guard !cancelled else { return }
+                // 端侧语音识别还没接：先明确告诉用户，而不是假装发出了一条消息
+                self.show(hint: "语音识别将在后续阶段接入")
+            }
         } else {
             Button(action: onSend) {
                 Image(systemName: "arrow.up")

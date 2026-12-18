@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum Theme {
-    static let background = Color(hex: 0x0A0A0B)
+    /// 纯黑背景（按你的要求）
+    static let background = Color(hex: 0x000000)
     static let surface = Color(hex: 0x161619)
     static let surfaceRaised = Color(hex: 0x232327)
     static let bubble = Color(hex: 0x2A2A2E)

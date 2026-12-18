@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { useTranslate } from '../official/i18n/index.js'
 import type { AssistantMessage as AssistantMessageType } from '../official/services/chat/types.js'
@@ -14,6 +14,7 @@ import {
 import { BranchSwitcher } from '../official/components/messages/BranchSwitcher.js'
 import { IconUsageOutline16 } from './icons.js'
 import { toClipboardPayload } from './richCopy.js'
+import { ThinkingArea } from './ThinkingArea.js'
 import { post } from '../bridge.js'
 import styles from '../official/components/messages/AssistantMessage.module.css'
 import custom from './custom.module.css'
@@ -46,6 +47,14 @@ export const AssistantMessage = memo(function AssistantMessage({
   const responseText = answer?.text ?? ''
   const waiting = streaming && view.steps.length === 0 && !answer && !message.thinking
 
+  // 思考步骤交给重造的思考框；工具步骤（搜索 / 打开网页等）仍用官方 ReplyArea，
+  // 传一份去掉思考步骤的视图，并关掉标题，避免出现两个标题行。
+  const toolView = useMemo(
+    () => ({ ...view, steps: view.steps.filter((step) => step.type !== 'thinking') }),
+    [view]
+  )
+  const toolMessage = useMemo(() => ({ ...message, thinking: false }), [message])
+
   const copy = () => {
     if (copied || !answerRef.current) return
     const payload = toClipboardPayload(answerRef.current)
@@ -57,7 +66,20 @@ export const AssistantMessage = memo(function AssistantMessage({
 
   return (
     <div className={styles.message}>
-      <ReplyArea message={message} view={view} streaming={streaming} hasResponse={!!responseText} />
+      <ThinkingArea
+        message={message}
+        view={view}
+        streaming={streaming}
+        hasResponse={!!responseText}
+      />
+      {toolView.steps.length > 0 ? (
+        <ReplyArea
+          message={toolMessage}
+          view={toolView}
+          streaming={streaming}
+          hasResponse={!!responseText}
+        />
+      ) : null}
       {answer ? (
         <div ref={answerRef}>
           <Markdown

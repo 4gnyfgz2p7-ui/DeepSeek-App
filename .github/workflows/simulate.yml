@@ -102,6 +102,21 @@ jobs:
           cat /tmp/rec.log || true
           ls -lh shots | head -60
 
+      - name: Run voice demo and capture
+        run: |
+          set -uo pipefail
+          UDID="${{ env.UDID }}"
+          mkdir -p shots-voice
+          # 时间线（相对启动）：+8s 进入录音态（蓝色辉光）→ +16s 上滑取消（整片转红）→ +24s 松手淡出。
+          # simctl 截图每张约 2.6 秒，连续取 30 张约覆盖 80 秒，蓝态与红态都能抓到几帧。
+          SIMCTL_CHILD_DS_DEMO_OFFLINE=1 SIMCTL_CHILD_DS_VOICE_DEMO=1 \
+          SIMCTL_CHILD_DS_VOICE_DELAY=8 SIMCTL_CHILD_DS_VOICE_CANCEL=1 \
+            xcrun simctl launch --terminate-running-process "$UDID" link.aitimes.dsclient
+          for i in $(seq -w 1 30); do
+            xcrun simctl io "$UDID" screenshot "shots-voice/voice-$i.png" || true
+          done
+          ls -lh shots-voice | head -40
+
       - name: Collect diagnostics
         if: always()
         run: |
@@ -115,5 +130,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: simulator-captures
-          path: shots
+          path: |
+            shots
+            shots-voice
           retention-days: 14

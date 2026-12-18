@@ -179,7 +179,20 @@ final class GestureTourTests: XCTestCase {
             issues.append("点输入框后键盘未弹起")
         }
 
-        // 10. 侧栏：汉堡打开，点遮罩关闭
+        // 10. 长按语音钮：按住 1.4 秒（进入录音态），松手后辉光淡出
+        let mic = app.descendants(matching: .any)
+            .matching(identifier: "composer.mic").firstMatch
+        if mic.exists && mic.isHittable {
+            mic.press(forDuration: 1.4)
+            pause(0.35)
+            shot("15-voice-after-hold")
+            pause(0.8)
+            shot("16-voice-faded-out")
+        } else {
+            issues.append("语音钮找不到或不可点")
+        }
+
+        // 11. 侧栏：汉堡打开，点遮罩关闭
         let menu = app.buttons.matching(identifier: "line.3.horizontal").firstMatch
         if menu.exists {
             menu.tap()
