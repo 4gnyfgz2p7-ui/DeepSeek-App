@@ -19,3 +19,6 @@ _local/
 tools/capture_server.py
 _sim/
 _gshots/
+
+# 手势测试截图的本地落点
+_gest/
