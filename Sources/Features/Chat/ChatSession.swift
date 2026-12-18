@@ -41,6 +41,9 @@ final class ChatSession {
     var path: [ChatNode] { conversation.activePath }
     var isEmpty: Bool { conversation.activePath.isEmpty && !isStreaming }
 
+    /// 本轮请求是否开启深度思考：渲染器据此决定等待期是否显示「正在思考」
+    var deepThinkingEnabled: Bool { settings.deepThinking }
+
     var contextUsage: Usage? {
         lastUsage ?? conversation.activePath.last(where: { $0.role == .assistant })?.usage
     }
@@ -98,6 +101,7 @@ final class ChatSession {
         var assistant = ChatNode(parentID: user.id, role: .assistant, text: DemoScript.gestureAnswer)
         assistant.thinking = DemoScript.gestureThinking
         assistant.thinkingSeconds = 12
+        assistant.usage = Usage(inputTokens: 396, outputTokens: 1473)
         conversation.nodes = [user, assistant]
         conversation.activeLeafID = assistant.id
         conversation.updatedAt = Date()
@@ -168,6 +172,8 @@ final class ChatSession {
             streamText += chunk
             try? await Task.sleep(for: .milliseconds(22))
         }
+        // 演示用用量：与参考截图同一组数字（输入 396、输出 1473），便于逐像素对照
+        lastUsage = Usage(inputTokens: 396, outputTokens: 1473)
         finalize(leaf: node.id)
         NSLog("[demo] round %d finalized at %.2fs", round, Date().timeIntervalSince(t0))
     }

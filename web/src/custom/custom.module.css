@@ -1,0 +1,29 @@
+/* 在官方样式之上只做 App 端对齐，不改官方文件本身。 */
+
+/* 完成态操作行：图标中心间距 40pt、图标墨迹约 16.5pt、颜色取自 App 截图实测 */
+.bottom {
+  left: -3px;
+}
+
+.actions,
+.actionsRight {
+  gap: 12px;
+  color: #8f9092;
+}
+
+/* App 端回答结束后操作行始终可见；官方默认只在悬停或最后一条时显示 */
+.actions {
+  opacity: 1;
+}
+
+.actionsRight {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.actions svg,
+.actionsRight svg {
+  width: 19px;
+  height: 19px;
+}

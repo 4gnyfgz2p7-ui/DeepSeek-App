@@ -96,7 +96,7 @@ final class GestureTourTests: XCTestCase {
         shot("02-scrolled-to-top")
 
         // 2. 点击思考框标题：展开 → 再点：收起（验证点击与高度过渡）
-        let header = element(label: "思考过程")
+        let header = thinkingTitle()
         if header.exists && header.isHittable {
             header.tap()
             pause(1.2)
@@ -200,12 +200,19 @@ final class GestureTourTests: XCTestCase {
     // MARK: - 工具
 
     private func waitForThinkingHeader(timeout: TimeInterval = 180) -> Bool {
-        let header = element(label: "思考过程")
+        let header = thinkingTitle()
         let ready = header.waitForExistence(timeout: timeout)
         if !ready {
             issues.append("等待 \(Int(timeout))s 仍未见思考框标题")
         }
         return ready
+    }
+
+    /// 思考区标题：官方组件不带无障碍标签，按文案定位（「正在思考」/「已思考（用时 N 秒）」）
+    private func thinkingTitle() -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "思考"))
+            .firstMatch
     }
 
     private func element(label: String) -> XCUIElement {

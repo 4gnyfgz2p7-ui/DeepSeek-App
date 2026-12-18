@@ -42,6 +42,13 @@ struct RootView: View {
             }
         }
         .animation(.snappy(duration: 0.22), value: app.showSidebar)
+        .overlay {
+            if let model = app.usageSheet {
+                UsagePanel(model: model) {
+                    withAnimation(.snappy(duration: 0.28)) { app.usageSheet = nil }
+                }
+            }
+        }
         .sheet(isPresented: $app.showSettings) {
             SettingsView()
         }
@@ -77,6 +84,23 @@ struct RootView: View {
                     // 单次回放会整段落在窗口之外，循环后任意时刻都能抓到流式中段
                     let loops = Int(ProcessInfo.processInfo.environment["DS_DEMO_LOOPS"] ?? "") ?? 4
                     app.session?.runDemo(loops: loops)
+                    // 验证用：回放收尾后自动弹出用量面板，再按需收起，
+                    // 让录屏与连续截图能覆盖出现与收起两段动画
+                    if ProcessInfo.processInfo.environment["DS_DEMO_USAGE"] == "1" {
+                        try? await Task.sleep(for: .seconds(13))
+                        if let usage = app.session?.contextUsage {
+                            withAnimation(.snappy(duration: 0.28)) {
+                                app.usageSheet = UsageSheetModel(
+                                    usage: usage,
+                                    contextLimit: app.settings.contextTier.tokens
+                                )
+                            }
+                        }
+                        if ProcessInfo.processInfo.environment["DS_DEMO_USAGE_CLOSE"] == "1" {
+                            try? await Task.sleep(for: .seconds(4))
+                            withAnimation(.snappy(duration: 0.28)) { app.usageSheet = nil }
+                        }
+                    }
                 }
                 return
             }

@@ -1,10 +1,10 @@
 // 打包渲染器到 App 资源目录
 //
-// 产物直接提交进仓库（Sources/Resources/web），CI 里不需要 Node —— 少一个环境依赖，
-// 也避免云端构建时再装一次依赖树。
+// 入口是 React 页面（src/index.tsx），官方组件与样式通过 CSS Modules 一起打进来：
+// esbuild 把 CSS 合并成 renderer.css，KaTeX 字体按 file loader 落到同级目录。
 
 import { build } from 'esbuild'
-import { cp, mkdir, rm, readFile, writeFile, readdir, copyFile } from 'node:fs/promises'
+import { mkdir, rm, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 const outDir = path.resolve('../Sources/Resources/web')
@@ -12,44 +12,54 @@ const outDir = path.resolve('../Sources/Resources/web')
 await rm(outDir, { recursive: true, force: true })
 await mkdir(outDir, { recursive: true })
 
+// KaTeX 的样式同时声明 woff2 / woff / ttf 三份字体。WKWebView 只需要 woff2，
+// 这里把另外两份的 src 删掉，省下约 700KB。
+const katexCssOnlyWoff2 = {
+  name: 'katex-css-woff2-only',
+  setup(build) {
+    build.onLoad({ filter: /katex\.min\.css$/ }, async (args) => {
+      const css = await readFile(args.path, 'utf8')
+      return {
+        contents: css.replace(/,url\(fonts\/[^)]+\.(?:woff|ttf)\) format\("[a-z]+"\)/g, ''),
+        loader: 'css',
+      }
+    })
+  },
+}
+
 await build({
-  entryPoints: ['src/index.ts'],
+  entryPoints: ['src/index.tsx'],
   bundle: true,
   minify: true,
   format: 'iife',
   target: ['safari17'],
+  jsx: 'automatic',
   outfile: path.join(outDir, 'renderer.js'),
+  loader: {
+    '.module.css': 'local-css',
+    '.woff2': 'file',
+    '.woff': 'file',
+    '.ttf': 'file',
+  },
+  plugins: [katexCssOnlyWoff2],
   legalComments: 'none',
   logLevel: 'info',
 })
 
-await cp('node_modules/katex/dist/katex.min.css', path.join(outDir, 'katex.min.css'))
-
-// 只保留 woff2：WKWebView 全部支持，ttf/woff 是给老浏览器的回退，三份一起带会多占约 700KB
-await mkdir(path.join(outDir, 'fonts'), { recursive: true })
-const fontFiles = await readdir('node_modules/katex/dist/fonts')
-for (const file of fontFiles.filter((name) => name.endsWith('.woff2'))) {
-  await copyFile(
-    path.join('node_modules/katex/dist/fonts', file),
-    path.join(outDir, 'fonts', file)
-  )
-}
-
-await cp('src/style.css', path.join(outDir, 'style.css'))
-
 const html = await readFile('src/index.html', 'utf8')
 await writeFile(path.join(outDir, 'index.html'), html)
 
-// 保留上游许可证：KaTeX / Prism / Mermaid / chat-demo 均为 MIT
+// 保留上游许可证：chat-demo / React / KaTeX / Prism / Mermaid 均为 MIT
 await writeFile(
   path.join(outDir, 'NOTICE.txt'),
   [
     'renderer.js bundles the following MIT-licensed projects:',
+    '- deepseek-ai/chat-demo (https://github.com/deepseek-ai/chat-demo)',
+    '- react, react-dom (https://github.com/facebook/react)',
     '- katex (https://github.com/KaTeX/KaTeX)',
     '- prismjs (https://github.com/PrismJS/prism)',
     '- mermaid (https://github.com/mermaid-js/mermaid)',
     '- micromark / mdast utilities (https://github.com/micromark, https://github.com/syntax-tree)',
-    '- parsing and rendering structure adapted from deepseek-ai/chat-demo (MIT)',
     '',
   ].join('\n')
 )

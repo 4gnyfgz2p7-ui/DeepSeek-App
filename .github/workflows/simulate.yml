@@ -86,19 +86,21 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force shots/demo.mp4 > /tmp/rec.log 2>&1 &
           REC=$!
           sleep 2
-          SIMCTL_CHILD_DS_DEMO=1 SIMCTL_CHILD_DS_DEMO_LOOPS=4 \
+          SIMCTL_CHILD_DS_DEMO=1 SIMCTL_CHILD_DS_DEMO_LOOPS=1 \
+          SIMCTL_CHILD_DS_DEMO_USAGE=1 SIMCTL_CHILD_DS_DEMO_USAGE_CLOSE=1 \
             xcrun simctl launch --terminate-running-process "$UDID" link.aitimes.dsclient
-          # 回放是循环的（每轮思考约 2.3s + 正文约 6.5s + 空态 2s），
-          # 因此不依赖启动时刻，任意取样都能覆盖：思考中 → 正文流式 → 收尾折叠
-          for i in $(seq 1 16); do
-            sleep 1.2
+          # 时间线（相对回放开始）：思考约 2.3s → 正文流式约 6.5s → 收尾 → +13s 弹出用量面板 → +17s 收起。
+          # 渲染器冷启动要 5~21 秒，所以从启动起连续取样 45 张（约每秒一张），
+          # 这样思考框展开/收起、流式、用量面板出现与收起都能被逐帧看到。
+          for i in $(seq -w 1 45); do
+            sleep 0.5
             xcrun simctl io "$UDID" screenshot "shots/shot-$i.png" || true
           done
           sleep 1
           kill -INT "$REC" 2>/dev/null || true
           wait "$REC" 2>/dev/null || true
           cat /tmp/rec.log || true
-          ls -lh shots
+          ls -lh shots | head -60
 
       - name: Collect diagnostics
         if: always()

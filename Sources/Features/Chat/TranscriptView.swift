@@ -14,8 +14,11 @@ import WebKit
 final class TranscriptBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     let webView: WKWebView
 
-    var onCopy: ((String) -> Void)?
+    /// 富文本复制：text 是纯文本兜底，html 存在时同时写入剪贴板
+    var onCopy: ((String, String?) -> Void)?
     var onRegenerate: (() -> Void)?
+    /// 点击「用量」按钮：带上消息 id，由原生侧决定弹出哪一轮的用量
+    var onUsage: ((String) -> Void)?
 
     /// 网页视图是否已就绪。UI 靠它决定是否显示原生占位，
     /// 否则从启动到首次加载完成这段（实测约 2.5 秒）对话区是纯空白。
@@ -77,8 +80,14 @@ final class TranscriptBridge: NSObject, WKScriptMessageHandler, WKNavigationDele
         run("DS.reset(\(json))")
     }
 
-    func beginStreaming(id: String) {
-        let payload: [String: Any] = ["id": id, "role": "assistant", "text": "", "streaming": true]
+    func beginStreaming(id: String, thinking: Bool) {
+        let payload: [String: Any] = [
+            "id": id,
+            "role": "assistant",
+            "text": "",
+            "streaming": true,
+            "thinkingEnabled": thinking
+        ]
         guard let data = try? JSONSerialization.data(withJSONObject: payload),
               let json = String(data: data, encoding: .utf8) else { return }
         run("DS.addMessage(\(json))")
@@ -167,10 +176,14 @@ final class TranscriptBridge: NSObject, WKScriptMessageHandler, WKNavigationDele
         switch type {
         case "copy":
             if let text = body["text"] as? String, !text.isEmpty {
-                onCopy?(text)
+                onCopy?(text, body["html"] as? String)
             }
         case "regenerate":
             onRegenerate?()
+        case "usage":
+            if let id = body["id"] as? String {
+                onUsage?(id)
+            }
         default:
             break
         }

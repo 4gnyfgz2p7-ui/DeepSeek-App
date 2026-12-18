@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct ChatScreen: View {
     @Environment(AppState.self) private var app
@@ -49,8 +50,31 @@ struct ChatScreen: View {
         }
         .background(Theme.background.ignoresSafeArea())
         .task {
-            bridge.onCopy = { text in UIPasteboard.general.string = text }
+            // 富文本复制：同时写入纯文本与 HTML，粘贴到备忘录、微信、Word 都保留格式
+            bridge.onCopy = { text, html in
+                if let html, !html.isEmpty {
+                    UIPasteboard.general.setItems([
+                        [
+                            UTType.utf8PlainText.identifier: text,
+                            UTType.html.identifier: html
+                        ]
+                    ])
+                } else {
+                    UIPasteboard.general.string = text
+                }
+            }
             bridge.onRegenerate = { session.regenerate() }
+            bridge.onUsage = { id in
+                let usage = session.conversation.nodes.first(where: { $0.id.uuidString == id })?.usage
+                    ?? session.contextUsage
+                    ?? Usage()
+                withAnimation(.snappy(duration: 0.28)) {
+                    app.usageSheet = UsageSheetModel(
+                        usage: usage,
+                        contextLimit: app.settings.contextTier.tokens
+                    )
+                }
+            }
             bridge.reset(session.path)
         }
         .onChange(of: session.conversation.id) { _, _ in
@@ -63,7 +87,7 @@ struct ChatScreen: View {
         }
         .onChange(of: session.streamingID) { _, id in
             guard let id else { return }
-            bridge.beginStreaming(id: id.uuidString)
+            bridge.beginStreaming(id: id.uuidString, thinking: session.deepThinkingEnabled)
         }
         .onChange(of: session.streamText) { _, text in
             guard let id = session.streamingID else { return }

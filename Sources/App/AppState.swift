@@ -11,6 +11,8 @@ final class AppState {
     var session: ChatSession?
     var showSidebar = false
     var showSettings = false
+    /// 用量面板：为 nil 时收起
+    var usageSheet: UsageSheetModel?
     /// 演示回放只启动一次，避免 onAppear 重入时重复插入提问
     var demoStarted = false
 
