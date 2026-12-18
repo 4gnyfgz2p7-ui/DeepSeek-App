@@ -202,9 +202,7 @@ struct TranscriptPending: View {
 struct EmptyState: View {    var body: some View {
         VStack(spacing: 16) {
             Spacer()
-            Image(systemName: "fish.fill")
-                .font(.system(size: 34, weight: .regular))
-                .foregroundStyle(Theme.accent)
+            Brand.whale
             Text("你好，让我们开始聊天吧")
                 .font(.system(size: 17))
                 .foregroundStyle(Theme.text)
@@ -212,6 +210,22 @@ struct EmptyState: View {    var body: some View {
             Spacer()
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// 官方鲸鱼 logo：按颜色从参考截图抠出，背景纯黑，保持原生像素（128×99 @3x）。
+/// 用 `scale: 3` 载入，3x 机型上 1:1 呈现，不做任何重采样。
+enum Brand {
+    @ViewBuilder
+    static var whale: some View {
+        if let url = Bundle.main.url(forResource: "whale", withExtension: "png", subdirectory: "brand"),
+           let image = UIImage(contentsOfFile: url.path, scale: 3) {
+            Image(uiImage: image)
+        } else {
+            Image(systemName: "fish.fill")
+                .font(.system(size: 34, weight: .regular))
+                .foregroundStyle(Theme.accent)
+        }
     }
 }
 

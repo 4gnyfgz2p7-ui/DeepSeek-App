@@ -31,6 +31,9 @@ targets:
       - path: Sources/Resources/web
         type: folder
         buildPhase: resources
+      - path: Sources/Resources/brand
+        type: folder
+        buildPhase: resources
     settings:
       base:
         INFOPLIST_FILE: Support/Info.plist
