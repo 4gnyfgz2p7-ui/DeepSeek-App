@@ -164,16 +164,16 @@ final class GestureTourTests: XCTestCase {
             issues.append("输入区＋按钮找不到")
         }
 
-        // 9. 键盘：再点输入框弹起，下滑交互式收起（keyboardDismissMode = .interactive）
+        // 9. 键盘：再点输入框弹起，点对话区空白处收起
         field.tap()
         pause(1.4)
         shot("11-keyboard-up")
         if app.keyboards.firstMatch.exists {
-            app.swipeDown()
+            center(dx: 0.5, dy: 0.30).tap()
             pause(1.0)
             shot("12-keyboard-dismissed")
             if app.keyboards.firstMatch.exists {
-                issues.append("下滑后键盘仍未收起（交互式收起未生效）")
+                issues.append("点对话区空白处后键盘仍未收起")
             }
         } else {
             issues.append("点输入框后键盘未弹起")

@@ -34,6 +34,11 @@ struct ChatScreen: View {
                         EmptyState()
                     }
                 }
+                // 点对话区收起键盘：内容已经在顶部时，下滑不会触发交互式收起，
+                // 这时只有「点空白处」能把键盘收掉
+                .simultaneousGesture(
+                    TapGesture().onEnded { focused = false }
+                )
 
                 if let error = session.lastError {
                     ErrorBar(message: error) {
